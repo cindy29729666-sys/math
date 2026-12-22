@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>不如預期的禮物</title>
+<meta name="claude:search" content="3D 第一人稱社會技巧遊戲：學生走進聖誕教室，遇到換到不喜歡的禮物或校園裡不如預期的事，練習深呼吸、想後果、自我鼓勵與道謝，並自己輸入回應。教師後台有兩朵文字雲與討論題。First-person social skills game with teacher word clouds.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--pine:#12382b;--pine2:#1d5240;--berry:#b3202c;--gold:#ffd27a;--paper:#fffdf7;--ink:#17302a;--soft:#e9efe6;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--hand:"LXGW WenKai TC","BiauKai","DFKai-SB",var(--sans);--kb:0px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--pine);color:var(--ink);font:400 17px/1.6 var(--sans);overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:12px;padding:9px 18px;background:var(--soft);font-weight:500}
+button:hover{filter:brightness(.96)}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--berry);color:#fff;font-weight:700}
+.go:hover{filter:brightness(1.1)}
+:focus-visible{outline:3px solid #e79a1c;outline-offset:2px}
+input,textarea,select{border:2px solid #b9c8bd;border-radius:12px;background:#fff;padding:9px 12px;width:100%;min-height:46px}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;transition:filter .7s}
+#gl.grey{filter:saturate(.12) brightness(.72)}
+#mood{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse at center,transparent 38%,rgba(150,12,22,.72) 100%)}
+#start{position:fixed;inset:0;overflow:auto;display:grid;align-items:center;padding:24px clamp(16px,6vw,88px);background:linear-gradient(90deg,rgba(9,33,25,.9) 0,rgba(9,33,25,.55) 46%,transparent 78%);color:#fff}
+#start .in{max-width:440px;display:grid;gap:16px}
+#start h1{font-size:clamp(34px,5.4vw,52px);line-height:1.1;font-weight:900}
+#start p{color:#e6efe4}
+#start label{display:grid;gap:4px;font-weight:500}
+#start input{color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+#start .link{font-weight:500;background:none;color:#fff;text-decoration:underline;text-underline-offset:4px;padding:9px 0;justify-self:start}
+#net{font-size:14px;color:#cfe0d2}
+#err{color:#ffd0c8;font-weight:500}
+@media(max-width:700px){#start{background:rgba(9,33,25,.72);align-items:end}}
+</style>
+<canvas id="gl" aria-label="3D 教室"></canvas>
+<div id="mood"></div>
+<section id="start">
+  <form class="in" id="login">
+    <h1>不如預期的禮物</h1>
+    <p>走進 3D 教室，練習在事情不如預期時照顧自己的心情，也找到值得感謝的人。</p>
+    <div class="two">
+      <label>班級<input id="klass" maxlength="12" autocomplete="off" placeholder="例如 701"></label>
+      <label>座號或代號<input id="nick" maxlength="12" autocomplete="off" placeholder="不用寫全名"></label>
+    </div>
+    <div id="err" role="alert" hidden></div>
+    <button class="go" id="enter">進入教室</button>
+    <div id="net">正在準備教室…</div>
+    <button type="button" class="link" id="tbtn">老師後台</button>
+    <a class="link" id="home" href="../">回到兔子老師的教室</a>
+  </form>
+</section>
+
+<style>
+#menu{position:fixed;inset:0;overflow:auto;background:rgba(9,33,25,.8);color:#fff;padding:clamp(20px,5vh,56px) 16px}
+#menu .in{max-width:980px;margin:auto;display:grid;gap:18px}
+#menu h2{font-size:clamp(28px,4vw,38px);line-height:1.15}
+.scs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.sc{text-align:left;color:var(--ink);background:var(--paper);padding:18px;border-radius:18px;display:grid;gap:6px;align-content:start}
+.sc b{font-size:20px;line-height:1.3}
+.sc span{font-weight:400;font-size:16px}
+.sc i{font-style:normal;font-size:14px;color:var(--pine2);font-weight:700}
+#out{color:var(--ink)}
+.sc.big{grid-column:1/-1;background:var(--berry);color:#fff;padding:clamp(22px,4vw,38px)}
+.sc.big b{font-size:clamp(26px,4vw,36px)}.sc.big i{color:var(--gold)}
+@media(max-width:760px){.scs{grid-template-columns:1fr}}
+</style>
+<section id="menu" hidden><div class="in">
+  <h2>今天想走進哪一個情境？</h2>
+  <div class="scs" id="scs"></div>
+  <div><button id="out">換下一位同學</button></div>
+</div></section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button,#panel{pointer-events:auto}
+#top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
+#steps{display:flex;gap:4px;list-style:none;margin:0;padding:5px;background:rgba(9,33,25,.78);border-radius:14px;color:#cfe0d2}
+#steps li{padding:5px 12px;border-radius:10px;font-size:15px;white-space:nowrap}
+#steps li.on{background:var(--gold);color:#3a2500;font-weight:700}
+#steps li.ok{color:#fff;font-weight:700}
+.tools{display:flex;gap:6px}
+.tools button{background:rgba(9,33,25,.78);color:#fff;padding:8px 13px;font-size:15px}
+.tools button[aria-pressed=true]{background:var(--gold);color:#3a2500}
+#hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;gap:14px;align-items:center;background:rgba(9,33,25,.86);color:#fff;border-radius:16px;padding:10px 10px 10px 18px}
+#hint button{flex:none;white-space:nowrap}
+#hint small{display:block;color:#cfe0d2;font-size:14px}
+#marks button{position:absolute;left:0;top:0;background:var(--gold);color:#3a2500;font-weight:700;border-radius:99px;white-space:nowrap;padding:6px 16px;box-shadow:0 3px 14px rgba(0,0,0,.35)}
+#stick{position:absolute;left:20px;bottom:104px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.55);pointer-events:auto;touch-action:none}
+#stick i{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#fff}
+#panel{position:absolute;left:50%;bottom:calc(14px + var(--kb));transform:translateX(-50%);width:min(700px,calc(100% - 20px));max-height:min(66vh,calc(100vh - var(--kb) - 74px));overflow:auto;background:var(--paper);border-radius:20px;padding:18px 20px;box-shadow:0 14px 50px rgba(0,0,0,.45);display:grid;gap:12px;animation:up .35s ease-out}
+@keyframes up{from{opacity:0;transform:translate(-50%,18px)}}
+#panel h2{font-size:21px;line-height:1.4}
+#panel .who{display:inline-block;justify-self:start;background:var(--pine);color:#fff;border-radius:99px;padding:2px 14px;font-weight:700;font-size:15px}
+#panel .say{font-size:19px;line-height:1.65;white-space:pre-line}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row.end{justify-content:flex-end}
+.chip{border:2px solid #cbd8cc;background:#fff}
+.chip[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:#fff}
+.opt{text-align:left;border:2px solid #cbd8cc;background:#fff;width:100%}
+.opt small{display:block;color:#6b4b10;font-size:14px}
+.lv{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.lv button{padding:8px 2px;border:2px solid #cbd8cc;background:#fff}
+.lv button[aria-pressed=true]{background:var(--berry);border-color:var(--berry);color:#fff}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:#47604f}
+textarea.w{font:700 22px/1.5 var(--hand);min-height:84px;resize:none}
+.note{font-size:15px;color:#8a1620;font-weight:500}
+.mine{font:700 22px/1.5 var(--hand);background:#f4e7c4;border-radius:12px;padding:10px 16px;overflow-wrap:anywhere}
+.mine small{display:block;font:500 14px/1.5 var(--sans);color:#5b4a1c}
+@media(max-width:560px){#steps li{padding:4px 9px}#top{flex-wrap:wrap}#panel{padding:15px}#panel .say{font-size:18px}.ln{display:none}}
+</style>
+<div id="hud" hidden>
+  <div id="top">
+    <ol id="steps"><li>停</li><li>想</li><li>說</li><li>謝</li></ol>
+    <div class="tools"><button id="tts" aria-pressed="false">朗讀</button><button id="snd" aria-pressed="true">音效</button><button id="quit">離開</button></div>
+  </div>
+  <div id="marks"></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="hint" hidden><div><span id="ht"></span><small id="hs"></small></div><button class="go" id="lead">帶我過去</button></div>
+  <div id="panel" role="dialog" aria-live="polite" hidden></div>
+</div>
+
+<style>
+#teach{position:fixed;inset:0;overflow:auto;background:#f3f5ee}
+.bar{background:var(--pine);color:#fff;padding:16px clamp(16px,3vw,36px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.bar h2{font-size:24px;margin-right:auto}
+.bar button{background:var(--pine2);color:#fff}
+.filt{display:flex;flex-wrap:wrap;gap:10px;padding:14px clamp(16px,3vw,36px);align-items:center;background:#dfe8dc}
+.filt select{width:auto}
+.filt .sum{margin-left:auto;font-weight:500}
+.clouds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cl{padding:20px clamp(16px,3vw,36px) 22px;display:grid;gap:10px;align-content:start}
+.cl.a{background:#fff3e2}.cl.b{background:#e2f0ec}
+.cl header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cl h3{font-size:clamp(24px,2.6vw,32px);line-height:1.2;margin-right:auto}
+.cl.a h3{color:#9c1a26}.cl.b h3{color:#0f5347}
+.cl header button{background:#fff;padding:6px 14px}
+.cv{position:relative;height:min(52vh,460px);overflow:hidden}
+.cv button{position:absolute;background:none;padding:0;min-height:0;line-height:1;font-family:var(--hand);font-weight:700;white-space:nowrap;border-radius:4px}
+.cv button[aria-pressed=true]{outline:3px solid #e79a1c;outline-offset:3px}
+.cv p{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#47604f}
+.qs{background:#fff;border-radius:14px;padding:12px 16px;display:grid;gap:8px}
+.qs ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.qs .q{font:700 20px/1.5 var(--hand);overflow-wrap:anywhere}
+.cl.max{position:fixed;inset:0;z-index:5;overflow:auto}.cl.max .cv{height:calc(100vh - 250px);min-height:300px}.cl.max h3{font-size:clamp(30px,4vw,48px)}
+.sec{padding:26px clamp(16px,3vw,36px);display:grid;gap:12px}
+.sec h3{font-size:24px}
+.care{background:var(--berry);color:#fff}
+.care button{background:#fff;color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:15px;background:#fff}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid #d8e0d5;overflow-wrap:anywhere}
+th{background:#dfe8dc;white-space:nowrap}
+td button{padding:3px 10px;min-height:36px;font-size:14px;margin-top:4px}
+td.off span{text-decoration:line-through;opacity:.5}
+dialog{border:0;border-radius:20px;padding:22px;width:min(420px,calc(100% - 24px));background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(9,33,25,.75)}
+dialog form{display:grid;gap:14px}
+@media(max-width:860px){.clouds{grid-template-columns:1fr}.filt .sum{margin-left:0}}
+</style>
+<section id="teach" hidden>
+  <div class="bar"><h2>孩子們的回覆</h2><span id="tnet"></span><button id="demo">看示範資料</button><button id="csv">匯出 CSV</button><button id="wipe">清除紀錄</button><button id="tout">離開後台</button></div>
+  <div class="filt">
+    <select id="fk" aria-label="班級"></select>
+    <select id="fs" aria-label="情境"></select>
+    <select id="fm" aria-label="文字雲顯示方式"><option value="w">以詞語顯示</option><option value="s">以整句顯示</option></select>
+    <div class="sum" id="sum"></div>
+  </div>
+  <div class="clouds">
+    <article class="cl a" id="ca"><header><h3>我的聖誕感恩心意</h3><button data-max>放大</button><button data-png>存成圖片</button></header><div class="cv"></div><div class="qs"></div></article>
+    <article class="cl b" id="cb"><header><h3>我要如何安慰自己</h3><button data-max>放大</button><button data-png>存成圖片</button></header><div class="cv"></div><div class="qs"></div></article>
+  </div>
+  <div class="sec care" id="care" hidden></div>
+  <div class="sec">
+    <div class="row" style="align-items:center"><h3 style="margin-right:auto">每個人的紀錄</h3><button id="names" aria-pressed="false">顯示座號或代號</button></div>
+    <p>按「不放進文字雲」可以先收起不適合全班一起看的回覆，紀錄仍會保留。</p>
+    <div class="scroll"><table><thead><tr><th>同學</th><th>情境</th><th>安慰自己</th><th>對對方說</th><th>感恩心意</th><th>不舒服程度</th><th>最先看的做法</th><th>時間</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</section>
+<dialog id="dlg"><form method="dialog" id="df"></form></dialog>
+
+<script type="module">
+// ================== 設定區 ==================
+// 沿用數學複習網站的同一組 Firebase。連不上時，回覆只存在這台裝置的瀏覽器裡。
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAy2wm_OLhsfBin9Dmx598yKD3qTJVSr_c",
+  authDomain: "nine-1st-semester-exam1.firebaseapp.com",
+  projectId: "nine-1st-semester-exam1",
+  storageBucket: "nine-1st-semester-exam1.firebasestorage.app",
+  messagingSenderId: "270707443925",
+  appId: "1:270707443925:web:2d59d3d9c9ccbfbc907a5c"
+};
+const APP_ID = "xmas-gratitude-3d";     // 和數學成績分開存放
+const COLLECTION = "student_scores";    // 和原網站同名，才能沿用原本的安全規則
+const TEACHER_PASSWORD = "520";         // 老師後台密碼
+// ============================================
+
+const $ = s => document.querySelector(s);
+const h = (tag, p = {}, ...kids) => { const e = document.createElement(tag); for (const k in p) k in e ? e[k] = p[k] : e.setAttribute(k, p[k]); e.append(...kids.filter(k => k != null)); return e; };
+const speed = () => window.__speed || 1;
+let runId = 0; // 每次進出情境都加一，舊流程就會停住
+const wait = ms => { const id = runId; return new Promise(r => setTimeout(() => id === runId && r(), ms / speed())) };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- 情境內容 ---------- */
+const SC = {
+  gift: { name: '聖誕交換禮物', tag: '聖誕教室', brief: '期待好久的交換禮物，打開卻不是自己想要的。', big: true, who: '小安', lucky: '小傑' },
+  group: { name: '分組和想的不一樣', tag: '上課分組', brief: '好朋友都在同一組，只有我被分到別組。', who: '小安', lucky: '阿哲',
+    board: ['第一組　阿哲　小雨', '第二組　小傑　小晴', '第三組　小安　我'],
+    goal: '去黑板前看看分組名單', go: '看分組名單', at: 'board',
+    event: '名單上，好朋友阿哲和小雨在同一組。\n我卻和平常很少說話的小安一組。', luckySay: '太好了，我們同一組！',
+    acts: [
+      { t: '直接大聲說：「我不要這一組！」', bad: 1, say: '小安低下頭，不知道該說什麼。老師和組員都很為難，活動也停了下來。', cat: '大聲拒絕' },
+      { t: '不說話，整節課都不理組員', bad: 1, say: '小安問了兩次都沒有人回答。作業做不完，兩個人都更不舒服。', cat: '不理組員' },
+      { t: '先深呼吸，再主動跟小安打招呼', say: '小安鬆了一口氣，也笑了。你們可以好好開始討論。', cat: '深呼吸並打招呼' }],
+    stars: [['小安的桌子', '小安已經把要用的紙和筆都準備好了。'], ['黑板', '只是這一次分組，下次還有機會和好朋友同組。'], ['阿哲和小雨', '好朋友還是好朋友，下課一樣可以一起聊天。']],
+    story: '其實我也有點緊張，怕你不想跟我同一組。所以我先把東西都準備好了。', reply: '謝謝你！那我們一起加油。', ask: '你會怎麼回應小安？' },
+  rain: { name: '等很久的球賽取消了', tag: '下雨的體育課', brief: '練習了好久，比賽當天卻下大雨。', who: '小安', lucky: '小傑', rain: true,
+    board: ['今天的體育課', '籃球賽延到下星期', '改在教室玩桌遊'], held: 'ball',
+    goal: '去窗戶邊看看外面', go: '看看窗外', at: 'window',
+    event: '外面下大雨，籃球賽延到下星期。\n我練習了好久，今天卻不能上場。', luckySay: '耶，可以玩桌遊！',
+    acts: [
+      { t: '把球用力丟出去，大喊：「爛死了！」', bad: 1, say: '球差點打到同學，大家嚇了一跳。雨沒有停，教室的氣氛卻變僵了。', cat: '丟球大喊' },
+      { t: '一直抱怨，叫大家都不要玩', bad: 1, say: '本來想玩的同學也不敢開心了。小安默默把桌遊收了起來。', cat: '一直抱怨' },
+      { t: '先深呼吸，再看看現在可以做什麼', say: '心情慢慢平靜。你發現比賽只是延期，今天還是可以和大家一起玩。', cat: '深呼吸並轉移注意' }],
+    stars: [['窗外的雨', '比賽只是延期，還多了一星期可以練習。'], ['桌上的桌遊', '有人特地帶了桌遊，讓大家今天也有事做。'], ['同學們', '不能打球，大家還是可以在一起玩。']],
+    story: '我知道你很期待球賽。我帶了桌遊，想說下雨也可以一起玩。要不要來？', reply: '太好了！下星期我也會去幫你加油。', ask: '你會怎麼回應小安？' },
+  test: { name: '考卷分數不如預期', tag: '發考卷', brief: '明明很認真複習，分數卻比想像中低。', who: '小安', lucky: '小傑',
+    board: ['今天發數學考卷', '看看哪裡進步了', '不會的可以問'],
+    goal: '去找老師拿考卷', go: '拿考卷', at: 'teacher',
+    event: '考卷上寫著 62 分。\n我複習了好幾天，以為會考得更好。', luckySay: '哇，我考 90 分！',
+    acts: [
+      { t: '把考卷揉成一團，丟進垃圾桶', bad: 1, say: '同學都看了過來。考卷不見了，也不知道自己錯在哪裡。', cat: '揉掉考卷' },
+      { t: '對自己說：「反正我就是笨。」', bad: 1, say: '心情變得更沉重，也更不想練習。一次分數不能代表你這個人。', cat: '責怪自己' },
+      { t: '先深呼吸，再看看哪裡有進步', say: '心情慢慢平靜。你發現有些題目其實已經會了。', cat: '深呼吸並找進步' }],
+    stars: [['手上的考卷', '前面的計算題都寫對了，練習有用。'], ['黑板', '不會的地方可以問，下次還有機會。'], ['老師', '老師在考卷上寫：「過程寫得很清楚，繼續加油！」']],
+    story: '最後那題我也錯過，後來才弄懂。要不要一起看看？', reply: '不客氣！我們一起把它弄懂。', ask: '你會怎麼回應小安？' }
+};
+const GIFTS = [
+  { id: 'note', name: '一本筆記本', color: 0xb3202c, thought: '可是我已經有好幾本了……', star: '筆記本可以畫畫，也可以記下喜歡的事。', story: '我不知道誰會抽到，所以挑了自己最喜歡的封面。希望你用得到。' },
+  { id: 'sock', name: '一雙毛線襪', color: 0x1f6b50, thought: '我平常根本不會穿這種襪子……', star: '天氣變冷的時候，毛線襪很保暖。', story: '最近天氣變冷了，我希望抽到的人腳可以暖暖的。' },
+  { id: 'snow', name: '一個小雪人擺飾', color: 0x2f5f9e, thought: '這個東西我完全用不到……', star: '這個小雪人是手工做的，全世界只有一個。', story: '這是我用黏土做的，做了兩個晚上。做的時候一直在想，抽到的人會不會笑一下。' }];
+const giftScene = g => ({ ...SC.gift, board: ['聖誕快樂', '交換禮物'], luckySay: '哇！是我想要的藍牙耳機！',
+  event: `打開禮物，是${g.name}。\n${g.thought}`,
+  acts: [
+    { t: '大聲抱怨：「這是什麼爛禮物！」', bad: 1, say: '小安聽到了，低下頭不說話。全班突然安靜，氣氛變得很尷尬。', cat: '大聲抱怨' },
+    { t: '偷偷跟同學說，送禮物的人很小氣', bad: 1, say: '話傳到小安耳朵裡，他很難過。同學也開始擔心，自己會不會也被這樣說。', cat: '背後抱怨' },
+    { t: '先深呼吸，對自己說沒關係，再去道謝', say: '心情慢慢平靜。送禮物的人感覺到你的尊重，教室的氣氛也很溫暖。', cat: '深呼吸並道謝' }],
+  stars: [['手上的禮物', g.star], ['聖誕樹', '大家一起布置、一起倒數，過程本身就很好玩。'], ['同學們', '每個人都收到一份心意，我也是其中一個。']],
+  story: g.story, reply: '真的嗎？聽到你這樣說，我好開心！', ask: '你會對小安說什麼？' });
+const FEEL = ['生氣', '失望', '羨慕', '難過', '不公平', '尷尬', '還好'];
+
+/* ---------- 存檔 ---------- */
+const LS = 'xmas_gratitude_records', LSH = 'xmas_gratitude_hidden';
+const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { } } };
+let local = ls.get(LS, {}), hidden = ls.get(LSH, {}), cloud = null, cloudState = '連線中', remote = {}, demo = null;
+const inArtifact = !!window.claude?.use;
+const col = () => cloud.f.collection(cloud.db, 'artifacts', APP_ID, 'public', 'data', COLLECTION);
+async function push(id) {
+  const { _p, ...data } = local[id];
+  try { await cloud.f.setDoc(cloud.f.doc(col(), id), data, { merge: true }); if (local[id] && local[id].upd === data.upd) { delete local[id]._p; ls.set(LS, local) } }
+  catch (e) { cloudState = '回覆暫存在這台裝置'; console.warn('存檔失敗', e); netText() }
+}
+function save(rec) { rec.upd = Date.now(); local[rec.id] = { ...rec, _p: 1 }; ls.set(LS, local); if (cloud) push(rec.id); }
+function netText() { $('#net').textContent = cloud ? '已連上雲端，老師可以在後台看到回覆。' : cloudState === '連線中' ? '正在連線…' : '目前沒有連上雲端，回覆只會存在這台裝置。'; $('#tnet').textContent = cloud ? (cloudState === '已連線' ? '雲端同步中' : cloudState) : '只顯示這台裝置的紀錄'; }
+async function initCloud() {
+  netText();
+  try {
+    if (inArtifact) throw new Error('預覽環境不連雲端');
+    const b = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+    const go = (async () => {
+      const [a, u, f] = await Promise.all([import(b + 'app.js'), import(b + 'auth.js'), import(b + 'firestore.js')]);
+      const app = a.initializeApp(FIREBASE_CONFIG); await u.signInAnonymously(u.getAuth(app));
+      return { f, db: f.getFirestore(app) };
+    })();
+    cloud = await Promise.race([go, new Promise((_, r) => setTimeout(() => r(new Error('逾時')), 15000))]);
+    cloudState = '已連線';
+    for (const id in local) if (local[id]._p) push(id);
+    if (!$('#teach').hidden) listen();
+  } catch (e) { cloudState = '未連線'; console.info('雲端：', e.message); }
+  netText();
+}
+initCloud();
+
+/* ---------- 聲音 ---------- */
+let AC, sound = true, tts = false;
+function tone(f, t = 0, d = .5, v = .08, type = 'sine') { if (!sound || !AC) return; const o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(v, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g).connect(AC.destination); o.start(n); o.stop(n + d + .05); }
+const sfx = { pick() { tone(880); tone(1318, .08, .7) }, open() { [523, 659, 784, 1046].forEach((f, i) => tone(f, i * .09, .7)) }, low() { tone(196, 0, .9, .1, 'triangle'); tone(185, .25, 1, .1, 'triangle') }, end() { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, i * .16, 1.4, .07)) }, inn() { tone(330, 0, 3, .03) }, out() { tone(247, 0, 3.6, .03) } };
+function speak(t) { if (!tts || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = .92; speechSynthesis.speak(u); }
+
+/* ---------- 3D 引擎載入 ---------- */
+let T, W;
+async function loadThree() {
+  for (const u of ['https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js', 'https://unpkg.com/three@0.187.0/build/three.module.js']) { try { return await import(u) } catch (e) { console.warn(e) } }
+  return null;
+}
+
+function buildWorld() {
+  const canvas = $('#gl'), R = new T.WebGLRenderer({ canvas, antialias: true });
+  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.shadowMap.enabled = true;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(68, 1, .05, 60); cam.rotation.order = 'YXZ'; scene.add(cam);
+  const M = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .8, ...o });
+  const mesh = (g, m, x = 0, y = 0, z = 0, p = scene, sh = true) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = sh; p.add(o); return o };
+  const tex = (w, hh, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; draw(c.getContext('2d'), w, hh); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t };
+  const box = (w, hh, d) => new T.BoxGeometry(w, hh, d);
+  function rbox(w, hh, d, r = .02) { const s = new T.Shape(), a = w / 2 - r, b = hh / 2 - r; s.moveTo(-a, -b); s.lineTo(a, -b); s.lineTo(a, b); s.lineTo(-a, b); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 3 }); g.translate(0, 0, -d / 2 + r); return g }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const RX = 5, RZ = 4.2, H = 3.3;
+
+  /* 教室 */
+  const wood = tex(1024, 1024, (c, w) => { for (let y = 0; y < 16; y++) for (let x = -1; x < 5; x++) { const o = (y % 2) * 128; c.fillStyle = `hsl(${27 + rnd() * 5},${44 + rnd() * 8}%,${44 + rnd() * 9}%)`; c.fillRect(x * 256 + o, y * 64, 254, 62); c.strokeStyle = 'rgba(70,35,10,.13)'; for (let k = 0; k < 4; k++) { c.beginPath(); const yy = y * 64 + 8 + rnd() * 48; c.moveTo(x * 256 + o, yy); c.bezierCurveTo(x * 256 + o + 80, yy + 6, x * 256 + o + 160, yy - 6, x * 256 + o + 250, yy); c.stroke() } } });
+  wood.wrapS = wood.wrapT = T.RepeatWrapping; wood.repeat.set(2.5, 2.1);
+  const fl = mesh(new T.PlaneGeometry(RX * 2, RZ * 2), new T.MeshStandardMaterial({ map: wood, roughness: .5 })); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  const wall = M(0xf3e8d2), low = M(0x7fa88f), trim = M(0xfff8ea);
+  const ceil = mesh(new T.PlaneGeometry(RX * 2, RZ * 2), M(0xf6eedd), 0, H, 0, scene, false); ceil.rotation.x = Math.PI / 2;
+  const wallAt = (w, x, z, ry) => { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); mesh(box(w, H - 1, .1), wall, 0, 1 + (H - 1) / 2, -.05, g, false); mesh(box(w, 1, .1), low, 0, .5, -.05, g, false); mesh(box(w, .07, .05), trim, 0, 1.0, .02, g, false); mesh(box(w, .12, .04), trim, 0, .06, .02, g, false); return g };
+  const front = wallAt(10, 0, -RZ, 0); wallAt(10, 0, RZ, Math.PI); wallAt(RZ * 2, RX, 0, -Math.PI / 2);
+  // 左側窗牆
+  const wx = -RX; mesh(box(.1, 1, RZ * 2), low, wx - .05, .5, 0, scene, false); mesh(box(.1, .5, RZ * 2), wall, wx - .05, H - .25, 0, scene, false); mesh(box(.3, .06, RZ * 2), trim, wx + .08, 1.02, 0);
+  for (let i = 0; i <= 4; i++) mesh(box(.16, H - 1.4, i % 4 ? .16 : .7), trim, wx, 1.9, -RZ + i * RZ / 2, scene, false);
+  mesh(box(.08, .06, RZ * 2), trim, wx, 2.1, 0, scene, false);
+  const skyT = (day, rain) => tex(1024, 512, (c, w, hh) => { const g = c.createLinearGradient(0, 0, 0, hh); (rain ? ['#6f8291', '#9fb0b8', '#b9c5c6'] : day ? ['#69b4e6', '#bfe3f2', '#fdf3d2'] : ['#141d4d', '#5b3f7e', '#f0916a']).forEach((k, i) => g.addColorStop(i / 2 * .8, k)); c.fillStyle = g; c.fillRect(0, 0, w, hh); if (!day) { c.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { c.globalAlpha = rnd(); c.fillRect(rnd() * w, rnd() * 210, 2, 2) } c.globalAlpha = 1 } else if (!rain) { c.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { c.beginPath(); c.arc(i * 180 + j * 20 + 30, 90 + (i % 3) * 45 + Math.sin(j) * 8, 17 + (j % 3) * 7, 0, 7); c.fill() } }
+    c.fillStyle = rain ? '#5d6f70' : day ? '#d8b48a' : '#2a2450'; c.fillRect(120, 270, 330, 200); c.fillRect(620, 300, 300, 200); for (let y = 0; y < 3; y++) for (let x = 0; x < 9; x++) { c.fillStyle = day ? '#8fb7c4' : (x * y + x) % 3 ? '#ffcf73' : '#3f3868'; c.fillRect(138 + x * 34, 288 + y * 44, 20, 26); if (x < 8) c.fillRect(638 + x * 34, 318 + y * 44, 20, 26) }
+    for (let i = 0; i < 26; i++) { c.fillStyle = rain ? '#3f5a4a' : day ? ['#4f9a55', '#3f8a4c'][i % 2] : '#1b2a33'; c.beginPath(); c.arc(i * 42, 440 + (i % 3) * 14, 46, 0, 7); c.fill() } });
+  const skies = { dusk: skyT(0), day: skyT(1), rain: skyT(1, 1) };
+  const sky = mesh(new T.PlaneGeometry(22, 11), new T.MeshBasicMaterial({ map: skies.dusk, toneMapped: false }), wx - 5, 2.6, 0, scene, false); sky.rotation.y = Math.PI / 2;
+  const rainG = new T.BufferGeometry(), rp = new Float32Array(900 * 3); for (let i = 0; i < 450; i++) { const x = wx - .4 - rnd() * 3, y = rnd() * 5, z = -5 + rnd() * 10; rp.set([x, y, z, x, y - .22, z], i * 6) } rainG.setAttribute('position', new T.BufferAttribute(rp, 3)); const rainM = new T.LineSegments(rainG, new T.LineBasicMaterial({ color: 0xdceaf2, transparent: true, opacity: .6 })); scene.add(rainM);
+
+  /* 黑板 */
+  const bc = document.createElement('canvas'); bc.width = 1024; bc.height = 384; const bt = new T.CanvasTexture(bc); bt.colorSpace = T.SRGBColorSpace; bt.anisotropy = 8;
+  mesh(rbox(4.5, 1.72, .08), M(0x9a6b3c), -.9, 1.85, .03, front); mesh(new T.PlaneGeometry(4.3, 1.52), new T.MeshStandardMaterial({ map: bt, roughness: .95 }), -.9, 1.85, .08, front, false); mesh(box(4.3, .04, .12), M(0x9a6b3c), -.9, 1.0, .1, front);
+  function board(lines) { const c = bc.getContext('2d'); c.fillStyle = '#1f4d3c'; c.fillRect(0, 0, 1024, 384); c.fillStyle = 'rgba(255,255,255,.035)'; for (let i = 0; i < 30; i++) { c.beginPath(); c.ellipse(Math.random() * 1024, Math.random() * 384, 130, 20, -.3, 0, 7); c.fill() } c.textAlign = 'center'; c.textBaseline = 'middle'; const n = lines.length, s = n > 2 ? 74 : 104; c.font = `700 ${s}px "LXGW WenKai TC",sans-serif`; lines.forEach((t, i) => { c.fillStyle = i ? '#fbf6e6' : '#ffe08a'; c.fillText(t, 512, 192 + (i - (n - 1) / 2) * s * 1.4, 900) }); c.strokeStyle = '#ffb3ab'; c.lineWidth = 5; for (const [x, y] of [[80, 70], [944, 314], [70, 318], [950, 74]]) for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; c.beginPath(); c.moveTo(x - Math.cos(a) * 30, y - Math.sin(a) * 30); c.lineTo(x + Math.cos(a) * 30, y + Math.sin(a) * 30); c.stroke() } bt.needsUpdate = true }
+
+  /* 後牆海報與門 */
+  mesh(rbox(1.05, 2.2, .08), M(0x8c5a35), RX - .02, 1.1, 2.7).rotation.y = Math.PI / 2; mesh(new T.SphereGeometry(.05), M(0xe0b04c, { metalness: .6, roughness: .3 }), RX - .1, 1.05, 2.3);
+  const corkT = tex(1024, 512, (c, w, hh) => { c.fillStyle = '#c99a62'; c.fillRect(0, 0, w, hh); ['#e8625a', '#5aa58a', '#f2c14e', '#6b8fd6', '#ef8f5b', '#8fbf6a'].forEach((k, i) => { c.save(); c.translate(120 + i * 158, 180 + (i % 2) * 130); c.rotate((i % 3 - 1) * .07); c.fillStyle = '#fffdf5'; c.fillRect(-62, -78, 124, 156); c.fillStyle = k; if (i % 2) { c.beginPath(); c.moveTo(0, -60); c.lineTo(42, 30); c.lineTo(-42, 30); c.fill() } else { c.beginPath(); c.arc(0, -16, 40, 0, 7); c.fill() } c.fillStyle = '#7a8a80'; c.fillRect(-42, 46, 84, 6); c.fillRect(-42, 58, 56, 6); c.restore() }) });
+  const cork = mesh(new T.PlaneGeometry(3.6, 1.6), new T.MeshStandardMaterial({ map: corkT, roughness: 1 }), RX - .02, 1.95, -.6, scene, false); cork.rotation.y = -Math.PI / 2;
+
+  /* 桌椅 */
+  const dt = M(0xd9a566, { roughness: .55 }), leg = M(0x6d7f86, { metalness: .5, roughness: .4 }), seat = M(0xc98f52);
+  const obst = []; const deskG = rbox(.95, .05, .6), legG = new T.CylinderGeometry(.018, .018, .7, 8), chG = rbox(.42, .04, .4), bkG = rbox(.42, .3, .03);
+  const desk = (x, z, ry) => { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); mesh(deskG, dt, 0, .72, 0, g); mesh(box(.85, .14, .5), leg, 0, .62, 0, g); for (const a of [-.42, .42]) for (const b of [-.24, .24]) mesh(legG, leg, a, .35, b, g); mesh(chG, seat, 0, .44, .55, g); mesh(bkG, seat, 0, .76, .74, g); for (const a of [-.18, .18]) for (const b of [.4, .72]) { const l = mesh(legG, leg, a, .22, b, g); l.scale.y = .62 } obst.push([x, z, .62]); return g };
+  desk(-4.1, -1.6, -Math.PI / 2); desk(-4.1, .1, -Math.PI / 2); const gd = desk(-4.1, 1.8, -Math.PI / 2); desk(4, .6, Math.PI / 2); desk(-2.6, 3.4, 0); desk(-.9, 3.6, 0); desk(1.6, 3.6, 0);
+  // 桌面小物
+  const book = (g, c, x, z, r, y = .76) => { const b = mesh(rbox(.24, .03, .17, .008), M(c), x, y, z, g); b.rotation.y = r; return b };
+  scene.children.filter(o => o.isGroup && obst.some(q => q[0] === o.position.x && q[1] === o.position.z)).forEach((g, i) => { book(g, [0xb3202c, 0x2f5f9e, 0xe5a93d, 0x3b8468][i % 4], -.22, .02, .3); book(g, [0xf2e6c8, 0xef8f5b, 0x7aa8d8][i % 3], -.2, .03, -.1, .79); const p = mesh(new T.CylinderGeometry(.04, .035, .1, 16), M([0x5aa58a, 0xe8625a][i % 2]), .32, .8, -.12, g); for (let k = 0; k < 3; k++) { const q = mesh(new T.CylinderGeometry(.006, .006, .16, 6), M([0xffd27a, 0xb3202c, 0x2f5f9e][k]), .3 + k * .02, .86, -.12, g); q.rotation.z = (k - 1) * .2 } });
+  const games = new T.Group(); gd.add(games); mesh(rbox(.3, .07, .3, .01), M(0x7a3fa0), .1, .78, .05, games); mesh(rbox(.26, .06, .26, .01), M(0xf0a030), .11, .845, .05, games).rotation.y = .3; for (let i = 0; i < 4; i++) mesh(new T.ConeGeometry(.02, .05, 12), M([0xe8625a, 0x5aa58a, 0xf2c14e, 0x6b8fd6][i]), .33 + (i % 2) * .05, .77, -.05 + i * .05, games);
+
+  /* 發光點 */
+  const glowT = tex(64, 64, c => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64) });
+  const lamps = []; const LC = [0xffd27a, 0xff6b5e, 0x7fe0a8, 0x8fc4ff, 0xffb45e].map(c => new T.Color(c));
+  const lampAt = (x, y, z) => lamps.push([x, y, z]);
+  const string = (a, b, n, sag) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, v = new T.Vector3().lerpVectors(a, b, t); v.y -= Math.sin(t * Math.PI) * sag; pts.push(v); if (i % 1 === 0) lampAt(v.x, v.y - .05, v.z) } mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), n * 2, .006, 5), M(0x24483a), 0, 0, 0, scene, false) };
+  const V = (x, y, z) => new T.Vector3(x, y, z);
+  string(V(-5, 3.15, -4.1), V(0, 3.2, -4.1), 16, .28); string(V(0, 3.2, -4.1), V(5, 3.15, -4.1), 16, .28); string(V(-5, 3.2, -4), V(0, 3.2, 0), 18, .4); string(V(0, 3.2, 0), V(5, 3.2, -4), 18, .4); string(V(-5, 3.2, 4), V(0, 3.2, 0), 18, .4); string(V(5, 3.2, 4), V(0, 3.2, 0), 18, .4); string(V(-4.9, 3, -4), V(-4.9, 3, 0), 14, .22); string(V(-4.9, 3, 0), V(-4.9, 3, 4), 14, .22);
+
+  /* 聖誕樹 */
+  const tree = new T.Group(); tree.position.set(3.3, 0, -2.7); scene.add(tree); obst.push([3.3, -2.7, 1.05]);
+  mesh(new T.CylinderGeometry(.12, .16, .5, 12), M(0x6b4426), 0, .35, 0, tree); mesh(new T.CylinderGeometry(.3, .24, .3, 24), M(0xb3202c), 0, .15, 0, tree); mesh(new T.TorusGeometry(.3, .025, 10, 28), M(0xffd27a), 0, .3, 0, tree).rotation.x = Math.PI / 2;
+  const gm = [M(0x1f6b45, { flatShading: true }), M(0x2a7d50, { flatShading: true }), M(0x195a3c, { flatShading: true })];
+  for (let i = 0; i < 9; i++) { const r = 1.0 - i * .1, g = new T.ConeGeometry(r, .62, 34, 2, true), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k); if (y < .3) { const w = (k % 2 ? 1.1 : .86) + (rnd() - .5) * .08; p.setX(k, p.getX(k) * w); p.setZ(k, p.getZ(k) * w); p.setY(k, y - (k % 2 ? .07 : 0)) } } g.computeVertexNormals(); const m = mesh(g, gm[i % 3], 0, .72 + i * .235, 0, tree); m.material.side = T.DoubleSide; m.rotation.y = i; }
+  const orn = [0xd8313d, 0xffc653, 0xf4f1e8, 0x3f7fc4].map(c => M(c, { roughness: .22, metalness: .35 })), sg = new T.SphereGeometry(.058, 18, 14);
+  for (let i = 0; i < 46; i++) { const t = i / 46, a = i * 2.4, y = .62 + t * 1.95, r = (1.0 - t * .86) * .97; mesh(sg, orn[i % 4], Math.cos(a) * r, y, Math.sin(a) * r, tree); lampAt(3.3 + Math.cos(a + 1.1) * r * 1.02, y + .06, -2.7 + Math.sin(a + 1.1) * r * 1.02); lampAt(3.3 + Math.cos(a + 2) * r, y + .02, -2.7 + Math.sin(a + 2) * r) }
+  const starS = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .45 : 1; starS[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r) } starS.closePath();
+  const starG = new T.ExtrudeGeometry(starS, { depth: .22, bevelEnabled: true, bevelSize: .1, bevelThickness: .12, bevelSegments: 2 }); starG.center();
+  const starM = new T.MeshStandardMaterial({ color: 0xffc94d, emissive: 0xff9c1a, emissiveIntensity: .8, roughness: .35 });
+  const top = mesh(starG, starM, 0, 3.0, 0, tree); top.scale.setScalar(.15); top.rotation.y = -.7;
+  const halo = (s, c, p, y = 0) => { const o = new T.Sprite(new T.SpriteMaterial({ map: glowT, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: .7 })); o.scale.setScalar(s); o.position.y = y; p.add(o); return o }; halo(1.0, 0xffc860, tree, 3.0);
+  const li = new T.InstancedMesh(new T.SphereGeometry(.022, 8, 6), new T.MeshBasicMaterial({ toneMapped: false }), lamps.length), mx = new T.Matrix4(); lamps.forEach((l, i) => { li.setMatrixAt(i, mx.makeTranslation(...l)); li.setColorAt(i, LC[i % 5]) }); scene.add(li);
+  const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(lamps.flat(), 3)); const pc = new T.Float32BufferAttribute(lamps.flatMap((_, i) => LC[i % 5].toArray()), 3); pg.setAttribute('color', pc);
+  scene.add(new T.Points(pg, new T.PointsMaterial({ map: glowT, size: .24, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })));
+
+  /* 紙雪花 */
+  const flakeT = tex(128, 128, c => { c.translate(64, 64); c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 54); c.moveTo(0, 30); c.lineTo(15, 44); c.moveTo(0, 30); c.lineTo(-15, 44); c.stroke() } });
+  const flakes = []; for (let i = 0; i < 12; i++) { const s = mesh(new T.PlaneGeometry(.34, .34), new T.MeshStandardMaterial({ map: flakeT, transparent: true, side: T.DoubleSide, alphaTest: .3 }), -4 + (i % 4) * 2.6, 2.45 + (i % 3) * .14, -2.8 + Math.floor(i / 4) * 2.4, scene, false); flakes.push(s); mesh(box(.004, .8, .004), trim, s.position.x, s.position.y + .55, s.position.z, scene, false) }
+
+  /* 禮物盒 */
+  function giftBox(c, s = .4) { const g = new T.Group(), rb = M(0xffd27a, { roughness: .35 }), bm = M(c, { roughness: .5 }); mesh(rbox(s, s * .72, s), bm, 0, s * .36, 0, g); mesh(box(s * .16, s * .725, s * 1.012), rb, 0, s * .36, 0, g); mesh(box(s * 1.012, s * .725, s * .16), rb, 0, s * .36, 0, g); const lid = new T.Group(); lid.position.y = s * .72; g.add(lid); mesh(rbox(s * 1.08, s * .2, s * 1.08), bm, 0, s * .08, 0, lid); mesh(box(s * .17, s * .21, s * 1.09), rb, 0, s * .082, 0, lid); mesh(box(s * 1.09, s * .21, s * .17), rb, 0, s * .082, 0, lid); for (const k of [-1, 1]) { const t = mesh(new T.TorusGeometry(s * .15, s * .045, 10, 22), rb, k * s * .15, s * .27, 0, lid); t.rotation.z = k * .5; t.scale.y = .72 } mesh(new T.SphereGeometry(s * .07, 12, 10), rb, 0, s * .22, 0, lid); g.lid = lid; return g }
+  const picks = GIFTS.map((g, i) => { const b = giftBox(g.color, .4); b.position.set(1.45 + i * .74, 0, -1.45 - (i === 1 ? -.12 : i === 2 ? -.12 : .1)); b.rotation.y = i * .4 - .3; scene.add(b); return b });
+  [[2.15, -2.75, 0x7a3fa0, .34], [4.35, -1.9, 0xef8f5b, .36], [2.5, -3.6, 0x3b8468, .3], [4.5, -2.9, 0xf2c14e, .42]].forEach(([x, z, c, s]) => { const b = giftBox(c, s); b.position.set(x, 0, z); b.rotation.y = x; scene.add(b) });
+
+  /* 人物 */
+  const skinC = [0xf6cfa9, 0xeabf95, 0xf3c6a2, 0xe2b088];
+  function faceDraw(c, m) { c.clearRect(0, 0, 256, 256); c.lineCap = 'round'; c.strokeStyle = c.fillStyle = '#2b1c18'; const ey = 112; for (const s of [-1, 1]) { const x = 128 + s * 45; if (m === 'happy') { c.lineWidth = 9; c.beginPath(); c.arc(x, ey + 6, 16, Math.PI * 1.1, Math.PI * 1.9); c.stroke() } else { c.beginPath(); c.ellipse(x, ey, m === 'wow' ? 14 : 11, m === 'wow' ? 18 : m === 'sad' ? 11 : 15, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 4, ey - 6, 4, 0, 7); c.fill(); c.fillStyle = '#2b1c18' } c.lineWidth = 6; c.beginPath(); const b = m === 'sad' || m === 'shy' ? 9 : 0, up = m === 'wow' ? 12 : 0; c.moveTo(x - s * 15, 80 - up - b); c.lineTo(x + s * 15, 80 - up + b * .6); c.stroke(); c.fillStyle = 'rgba(238,100,90,.33)'; c.beginPath(); c.ellipse(128 + s * 74, 148, 19, 12, 0, 0, 7); c.fill(); c.fillStyle = '#2b1c18' }
+    c.lineWidth = 8; c.beginPath(); if (m === 'happy') { c.fillStyle = '#8d2626'; c.arc(128, 156, 25, .1, Math.PI - .1); c.closePath(); c.fill() } else if (m === 'wow') { c.fillStyle = '#8d2626'; c.ellipse(128, 172, 15, 19, 0, 0, 7); c.fill() } else if (m === 'sad') { c.arc(128, 192, 23, Math.PI * 1.2, Math.PI * 1.8); c.stroke() } else if (m === 'shy') { c.moveTo(108, 172); c.quadraticCurveTo(118, 163, 128, 172); c.quadraticCurveTo(138, 181, 148, 172); c.stroke() } else { c.arc(128, 152, 21, .25 * Math.PI, .75 * Math.PI); c.stroke() } }
+  const tag = (t, big) => { const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false, map: tex(256, 80, c => { c.fillStyle = 'rgba(18,56,43,.88)'; c.beginPath(); c.roundRect(28, 6, 200, 68, 34); c.fill(); c.fillStyle = '#fff'; c.font = '700 42px "Noto Sans TC",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 128, 42) }) })); s.scale.set(.42, .131, 1); return s };
+  function person(name, x, z, o) {
+    const g = new T.Group(); g.position.set(x, 0, z); scene.add(g); const s = o.tall || 1; g.scale.setScalar(s);
+    const sk = M(skinC[o.skin || 0], { roughness: .7 }), top = M(o.top), pants = M(o.pants || 0x26334d), hair = M(o.hair || 0x2a1d1a, { roughness: .6 });
+    for (const k of [-1, 1]) { mesh(new T.CapsuleGeometry(.075, .42, 6, 14), pants, k * .1, .36, 0, g); const f = mesh(new T.SphereGeometry(.09, 16, 12), M(0xf4f1ea), k * .1, .06, .05, g); f.scale.set(.95, .65, 1.45) }
+    const bod = new T.Group(); bod.position.y = .6; g.add(bod);
+    const pts = [[0, 0], [.17, 0], [.2, .06], [.2, .2], [.185, .36], [.13, .47], [.06, .5], [0, .5]].map(p => new T.Vector2(...p)); mesh(new T.LatheGeometry(pts, 26), top, 0, 0, 0, bod).scale.z = .78;
+    mesh(new T.TorusGeometry(.085, .03, 10, 22), M(o.scarf || 0xffffff), 0, .48, 0, bod).rotation.x = Math.PI / 2; mesh(box(.012, .34, .01), M(0xffffff), 0, .25, .152, bod);
+    const arms = [-1, 1].map(k => { const a = new T.Group(); a.position.set(k * .19, .41, 0); a.rotation.z = k * .16; bod.add(a); mesh(new T.CapsuleGeometry(.055, .27, 6, 12), top, 0, -.16, 0, a); mesh(new T.SphereGeometry(.058, 14, 12), sk, 0, -.36, 0, a); return a });
+    const hd = new T.Group(); hd.position.y = .73; bod.add(hd); mesh(new T.CylinderGeometry(.055, .06, .12, 12), sk, 0, -.2, 0, hd);
+    const hs = mesh(new T.SphereGeometry(.21, 32, 26), sk, 0, 0, 0, hd); hs.scale.set(1, .98, .95); for (const k of [-1, 1]) mesh(new T.SphereGeometry(.045, 12, 10), sk, k * .205, -.02, 0, hd).scale.x = .6;
+    const fc = document.createElement('canvas'); fc.width = fc.height = 256; const ft = new T.CanvasTexture(fc); ft.colorSpace = T.SRGBColorSpace; const fm = mesh(new T.SphereGeometry(.2135, 24, 24, Math.PI / 2 - .85, 1.7, .72, 1.6), new T.MeshStandardMaterial({ map: ft, transparent: true, roughness: .7 }), 0, 0, 0, hd, false); fm.scale.set(1, .98, .95);
+    const cap = mesh(new T.SphereGeometry(.228, 30, 20, 0, 7, 0, 1.62), hair, 0, .022, -.022, hd); cap.rotation.x = -.42; for (let i = 0; i < 6; i++) { const b = mesh(new T.SphereGeometry(.07, 12, 10), hair, -.14 + i * .056, .135 + Math.sin(i / 5 * Math.PI) * .028, .125 + Math.sin(i / 5 * Math.PI) * .035, hd); b.scale.set(.75, .8, .6); b.rotation.z = (i - 2.5) * .22 }
+    if (o.long) { const l = mesh(new T.CapsuleGeometry(.17, .2, 8, 20), hair, 0, -.08, -.085, hd); l.scale.z = .62 } if (o.tail) for (const k of o.tail === 2 ? [-1, 1] : [0]) { const l = mesh(new T.CapsuleGeometry(.055, .18, 6, 12), hair, k * .22, -.06, k ? -.06 : -.25, hd); l.rotation.x = .25; l.rotation.z = k * .25 }
+    if (o.glass) for (const k of [-1, 1]) mesh(new T.TorusGeometry(.055, .007, 8, 24), M(0x333333), k * .072, .012, .205, hd, false);
+    if (o.hat) { mesh(new T.ConeGeometry(.17, .3, 22), M(0xb3202c), 0, .31, -.03, hd).rotation.x = -.15; mesh(new T.TorusGeometry(.165, .038, 10, 26), M(0xffffff, { roughness: 1 }), 0, .175, -.02, hd).rotation.x = Math.PI / 2 - .12; mesh(new T.SphereGeometry(.045, 12, 10), M(0xffffff), 0, .46, -.055, hd) }
+    const tg = tag(name); tg.position.y = 1.33 + (o.hat ? .54 : .3); g.add(tg);
+    const p = { name, g, hd, bod, arms, x, z, home: [x, z], ph: rnd() * 6, base: o.ry || 0, wave: 0, mood(m) { p.m = m; faceDraw(fc.getContext('2d'), m); ft.needsUpdate = true } }; p.mood('calm'); g.rotation.y = p.base; obst.push([x, z, .38, p]); return p;
+  }
+  const P = { 小安: person('小安', -1.5, -1.0, { top: 0x2f6f9e, scarf: 0xffffff, skin: 0, ry: .5, glass: 1 }), 小傑: person('小傑', .35, -.9, { top: 0xe0912f, skin: 3, ry: -.4, hat: 1 }), 小雨: person('小雨', -2.7, .55, { top: 0xc4485b, skin: 2, long: 1, ry: .9, scarf: 0xffd27a }), 阿哲: person('阿哲', -2.35, 1.35, { top: 0x4c8a5f, skin: 1, ry: 1.2, hair: 0x3a2a20, tall: 1.05 }), 小晴: person('小晴', 2.6, .9, { top: 0x7b62ad, skin: 0, tail: 2, ry: -1, hair: 0x4a2f22 }), 老師: person('老師', 1.5, -3.2, { top: 0x7c2f3b, pants: 0x3a3a44, skin: 1, long: 1, tall: 1.2, scarf: 0xf0dfb8 }) };
+  // 小傑的耳機
+  const phones = new T.Group(); P.小傑.bod.add(phones); phones.position.set(0, .22, .32); mesh(new T.TorusGeometry(.1, .016, 10, 26, Math.PI), M(0xf4f4f4, { roughness: .3 }), 0, 0, 0, phones); for (const k of [-1, 1]) mesh(new T.CylinderGeometry(.042, .042, .035, 18), M(0x4aa3e0, { roughness: .3 }), k * .1, -.01, 0, phones).rotation.z = Math.PI / 2;
+
+  /* 手上物品 */
+  const hold = new T.Group(); hold.position.set(0, -.31, -.78); cam.add(hold); const hands = new T.Group(); hold.add(hands);
+  for (const k of [-1, 1]) { const a = new T.Group(); a.position.set(k * .235, -.03, .06); a.rotation.set(-1.1, k * .28, k * -.22); hands.add(a); mesh(new T.CapsuleGeometry(.05, .34, 6, 14), M(0x26433a), 0, -.25, 0, a, false); mesh(new T.CylinderGeometry(.056, .056, .05, 16), M(0xffffff), 0, -.06, 0, a, false); const p = mesh(new T.SphereGeometry(.055, 16, 12), M(skinC[0]), 0, 0, 0, a, false); p.scale.set(.85, 1.15, .7); const th = mesh(new T.CapsuleGeometry(.017, .05, 4, 8), M(skinC[0]), -k * .045, .02, .02, a, false); th.rotation.z = k * .7 }
+  const props = {}; const prop = (k, g) => { props[k] = g; g.visible = false; hold.add(g) };
+  { const g = new T.Group(); mesh(rbox(.3, .4, .035, .012), M(0x3f6fb0), 0, 0, 0, g, false); mesh(new T.PlaneGeometry(.2, .1), new T.MeshStandardMaterial({ map: tex(256, 128, c => { c.fillStyle = '#fff8e6'; c.fillRect(0, 0, 256, 128); c.fillStyle = '#17302a'; c.font = '700 62px "LXGW WenKai TC",sans-serif'; c.textAlign = 'center'; c.fillText('筆記本', 128, 84) }) }), .01, .07, .02, g, false); for (let i = 0; i < 9; i++) mesh(new T.TorusGeometry(.016, .004, 6, 14), M(0xd8d8d8), -.145, -.16 + i * .04, .01, g, false); g.rotation.x = -.35; g.position.y = .09; prop('note', g) }
+  { const g = new T.Group(); for (const k of [-1, 1]) { const s = new T.Group(); s.position.x = k * .085; g.add(s); const c = M(k > 0 ? 0xc23a44 : 0xc23a44, { roughness: 1 }), w = M(0xfff4e0, { roughness: 1 }); mesh(new T.CapsuleGeometry(.058, .2, 8, 18), c, 0, .05, 0, s, false); const f = mesh(new T.CapsuleGeometry(.056, .11, 8, 18), c, .05 * k, -.09, .02, s, false); f.rotation.z = k * 1.15; mesh(new T.CylinderGeometry(.066, .066, .07, 18), w, 0, .17, 0, s, false); for (const y of [.02, .09]) mesh(new T.TorusGeometry(.057, .009, 8, 22), w, 0, y, 0, s, false).rotation.x = Math.PI / 2 } g.position.y = .08; prop('sock', g) }
+  { const g = new T.Group(), w = M(0xfdfdfb, { roughness: .9 }); mesh(new T.SphereGeometry(.12, 24, 18), w, 0, 0, 0, g, false); mesh(new T.SphereGeometry(.085, 24, 18), w, 0, .155, 0, g, false); mesh(new T.ConeGeometry(.013, .06, 10), M(0xf08a24), 0, .155, .11, g, false).rotation.x = Math.PI / 2; for (const k of [-1, 1]) mesh(new T.SphereGeometry(.01, 8, 8), M(0x222222), k * .03, .18, .076, g, false); mesh(new T.TorusGeometry(.075, .02, 10, 24), M(0xb3202c), 0, .095, 0, g, false).rotation.x = Math.PI / 2; mesh(new T.CylinderGeometry(.055, .055, .08, 18), M(0x2b2b33), 0, .26, 0, g, false); mesh(new T.CylinderGeometry(.09, .09, .01, 20), M(0x2b2b33), 0, .225, 0, g, false); g.position.y = .04; prop('snow', g) }
+  { const g = new T.Group(); mesh(new T.SphereGeometry(.17, 32, 24), M(0xd9772b, { roughness: .75 }), 0, 0, 0, g, false); for (const r of [[0, 0], [0, Math.PI / 2], [Math.PI / 2, 0]]) { const t = mesh(new T.TorusGeometry(.171, .004, 6, 48), M(0x2a1a10), 0, 0, 0, g, false); t.rotation.set(r[0], r[1], 0) } g.rotation.set(.4, .5, 0); g.position.y = .06; prop('ball', g) }
+  { const g = new T.Group(); mesh(new T.PlaneGeometry(.38, .5), new T.MeshStandardMaterial({ side: T.DoubleSide, map: tex(512, 680, c => { c.fillStyle = '#fffdf6'; c.fillRect(0, 0, 512, 680); c.fillStyle = '#17302a'; c.font = '700 44px "Noto Sans TC",sans-serif'; c.fillText('數學考卷', 36, 74); c.font = '700 110px "LXGW WenKai TC",sans-serif'; c.fillStyle = '#c4202e'; c.fillText('62', 350, 122); c.lineWidth = 6; c.strokeStyle = '#c4202e'; c.beginPath(); c.moveTo(346, 140); c.lineTo(478, 134); c.stroke(); c.font = '500 34px "Noto Sans TC",sans-serif'; ['3 × 8 = 24', '15 + 27 = 42', '60 ÷ 5 = 12', '2x + 6 = 14', '應用題'].forEach((t, i) => { c.fillStyle = '#334'; c.fillText(`${i + 1}. ${t}`, 40, 210 + i * 78); c.beginPath(); if (i < 3) { c.arc(420, 198 + i * 78, 22, 0, 7) } else { c.moveTo(402, 180 + i * 78); c.lineTo(438, 216 + i * 78); c.moveTo(438, 180 + i * 78); c.lineTo(402, 216 + i * 78) } c.stroke() }); c.fillStyle = '#c4202e'; c.font = '700 32px "LXGW WenKai TC",sans-serif'; c.fillText('過程寫得很清楚，繼續加油！', 40, 632) }) }), 0, 0, 0, g, false); g.rotation.x = -.28; g.position.y = .15; prop('test', g) }
+  const hbox = giftBox(0xb3202c, .3); hbox.position.y = -.1; hold.add(hbox); hold.visible = false;
+  function held(k, c) { hold.visible = !!k; for (const p in props) props[p].visible = p === k; hbox.visible = k === 'box'; if (k === 'box') { hbox.children.forEach(o => { if (o.isMesh && !o.material.color.equals(new T.Color(0xffd27a))) o.material.color.set(c) }); hbox.lid.children[0].material.color.set(c); hbox.lid.position.set(0, .216, 0); hbox.lid.rotation.set(0, 0, 0); hbox.position.y = -.1 } hold.position.y = -.8 }
+
+  /* 呼吸光球、飄落光點、文字 */
+  const orb = new T.Group(); orb.position.set(0, .16, -1.7); cam.add(orb); mesh(new T.SphereGeometry(.3, 36, 28), new T.MeshStandardMaterial({ color: 0xffe2a0, emissive: 0xffb648, emissiveIntensity: .75, transparent: true, opacity: .9, roughness: .4 }), 0, 0, 0, orb, false); const oh = halo(1.7, 0xffc566, orb); const ring = mesh(new T.TorusGeometry(.56, .008, 8, 80), new T.MeshBasicMaterial({ color: 0xffffff }), 0, .16, -1.7, cam, false); orb.visible = ring.visible = false;
+  const N = 320, sp = new Float32Array(N * 3); for (let i = 0; i < N; i++) sp.set([(rnd() - .5) * 9.6, rnd() * 3.2, (rnd() - .5) * 8], i * 3); const sG = new T.BufferGeometry(); sG.setAttribute('position', new T.BufferAttribute(sp, 3)); const snow = new T.Points(sG, new T.PointsMaterial({ map: glowT, size: .085, color: 0xfff4d8, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); snow.visible = false; scene.add(snow);
+  const notes = []; function wrap(c, t, w) { const o = []; let l = ''; for (const k of t) { if (k === '\n' || c.measureText(l + k).width > w) { o.push(l); l = k === '\n' ? '' : k } else l += k } if (l) o.push(l); return o }
+  function card(text, col2 = '#fff6dc') { const t = tex(640, 360, (c) => { c.fillStyle = col2; c.beginPath(); c.roundRect(8, 8, 624, 344, 30); c.fill(); c.fillStyle = '#7a1620'; let s = 58, ls; do { c.font = `700 ${s}px "LXGW WenKai TC",sans-serif`; ls = wrap(c, text, 550); s -= 4 } while (ls.length * (s + 4) * 1.35 > 290 && s > 20); s += 4; c.textAlign = 'center'; c.textBaseline = 'middle'; ls.forEach((l, i) => c.fillText(l, 320, 184 + (i - (ls.length - 1) / 2) * s * 1.35)) }); const m = new T.Mesh(new T.PlaneGeometry(.8, .45), new T.MeshBasicMaterial({ map: t, transparent: true, side: T.DoubleSide, toneMapped: false })); scene.add(m); notes.push(m); return m }
+  function clearNotes() { notes.splice(0).forEach(n => { n.removeFromParent(); n.material.map.dispose(); n.material.dispose(); n.geometry.dispose() }) }
+
+  /* 燈光 */
+  const hemi = new T.HemisphereLight(0xffffff, 0x9a7a55, 1); scene.add(hemi); const sun = new T.DirectionalLight(0xffffff, 1); sun.position.set(-3.5, 6, 3.5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: .5, far: 16 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 5; scene.add(sun);
+  const tl = new T.PointLight(0xffb45e, 6, 6, 1.6); tl.position.set(2.5, 1.7, -1.7); scene.add(tl); const rl = new T.PointLight(0xffc98a, 6, 9, 1.5); rl.position.set(-.5, 2.8, .5); scene.add(rl);
+  let glow = 1; function light(k) { const d = { dusk: [0xffe3c2, 1.15, 0xffb58a, 1.5, 9, 9], day: [0xffffff, 1.7, 0xfff3d8, 2.4, 4, 3], rain: [0xd5e2ea, 1.35, 0xdfe9f0, 1.1, 6, 8], end: [0xffd9b0, .75, 0xffa878, .7, 16, 10] }[k]; hemi.color.set(d[0]); hemi.intensity = d[1]; sun.color.set(d[2]); sun.intensity = d[3]; tl.intensity = d[4]; rl.intensity = d[5]; if (k !== 'end') sky.material.map = skies[k]; rainM.visible = k === 'rain'; glow = k === 'day' ? .6 : 1 }
+  [scene.children.find(o => o === ceil)].forEach(o => o && (o.castShadow = false));
+
+  /* 目標標記 */
+  const marks = []; function marker(pos, label) { const g = new T.Group(); g.position.copy(pos); scene.add(g); const s = mesh(starG, starM, 0, 0, 0, g, false); s.scale.setScalar(.085); halo(.75, 0xffc860, g); const hit = mesh(new T.SphereGeometry(.42, 10, 8), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0, g, false); const el = h('button', { type: 'button', textContent: label }); $('#marks').append(el); const k = { g, s, hit, el, pos, y: pos.y }; hit.k = k; marks.push(k); return k }
+  function unmark(k) { k.g.removeFromParent(); k.el.remove(); const i = marks.indexOf(k); if (i >= 0) marks.splice(i, 1) }
+
+  /* 鏡頭與移動 */
+  const me = { x: 0, z: 2.6, yaw: 0, pitch: -.04, free: false, sway: true }, key = {}, stick = { x: 0, y: 0 }; let anim = null, off = 0, offT = 0;
+  const E = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+  const angles = (p) => { const dx = p.x - me.x, dz = p.z - me.z; return [Math.atan2(-dx, -dz), Math.atan2(p.y - 1.42, Math.hypot(dx, dz))] };
+  function glide(to, look, ms = 1400) { const id = runId; return new Promise(done => { const res = () => id === runId && done(); const f = { x: me.x, z: me.z, yaw: me.yaw, pitch: me.pitch }, t = { x: to ? to[0] : me.x, z: to ? to[1] : me.z }; let ya, pi; if (look) { const dx = look.x - t.x, dz = look.z - t.z; ya = Math.atan2(-dx, -dz); pi = Math.atan2(look.y - 1.42, Math.hypot(dx, dz)) } else { ya = me.yaw; pi = me.pitch } ya = f.yaw + Math.atan2(Math.sin(ya - f.yaw), Math.cos(ya - f.yaw)); if (anim) anim.res(); anim = { t: 0, d: ms / 1000 / speed(), f, to: { ...t, yaw: ya, pitch: pi }, res } }) }
+  function collide() { for (const [x, z, r, p] of obst) { const ox = p ? p.g.position.x : x, oz = p ? p.g.position.z : z, dx = me.x - ox, dz = me.z - oz, d = Math.hypot(dx, dz) || .01, R2 = r + .22; if (d < R2) { me.x = ox + dx / d * R2; me.z = oz + dz / d * R2 } } me.x = Math.max(-RX + .45, Math.min(RX - .45, me.x)); me.z = Math.max(-RZ + .5, Math.min(RZ - .5, me.z)) }
+  addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return; key[e.code] = 1; if (me.free && /Arrow|Space/.test(e.code) && document.activeElement?.tagName !== 'BUTTON') e.preventDefault() }); addEventListener('keyup', e => key[e.code] = 0); addEventListener('blur', () => { for (const k in key) key[k] = 0 });
+  let drag = null, onPick = null; const ray = new T.Raycaster();
+  canvas.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, m: 0 }; canvas.setPointerCapture(e.pointerId); document.activeElement?.blur?.() });
+  canvas.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId || me.sway) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.m += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; me.yaw += dx * .0042; me.pitch = Math.max(-1.1, Math.min(1, me.pitch + dy * .0036)) });
+  canvas.addEventListener('pointerup', e => { if (drag && drag.m < 9 && onPick) { const b = canvas.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), cam); const q = ray.intersectObjects(marks.map(m => m.hit))[0]; if (q) onPick(q.object.k) } drag = null });
+  const st = $('#stick'), kn = st.firstElementChild; const sm = e => { const b = st.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; kn.style.transform = `translate(${stick.x * 34}px,${stick.y * 34}px)` }; st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); sm(e) }); st.addEventListener('pointermove', e => { if (st.hasPointerCapture(e.pointerId)) sm(e) }); for (const ev of ['pointerup', 'pointercancel']) st.addEventListener(ev, () => { stick.x = stick.y = 0; kn.style.transform = '' });
+
+  function size() { const w = innerWidth, hh = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.setSize(w, hh, false); cam.aspect = w / hh; cam.fov = w < hh ? 78 : 64; cam.updateProjectionMatrix() } addEventListener('resize', size); size();
+  const tmp = new T.Vector3(), clock = { l: performance.now() }; let time = 0, frame = 0;
+  function step(dt) {
+    time += dt; frame++;
+    if (me.sway) { me.x = Math.sin(time * .12) * .5 - 1.0; me.z = 2.7; me.yaw = -.42 + Math.sin(time * .1) * .12; me.pitch = .02 }
+    if (anim) { anim.t += dt / anim.d; const t = E(Math.min(1, anim.t)); for (const k in anim.to) me[k] = anim.f[k] + (anim.to[k] - anim.f[k]) * t; if (anim.t >= 1) { const a = anim; anim = null; a.res() } }
+    else if (me.free) { const f = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) - stick.y, s = (key.KeyD ? 1 : 0) - (key.KeyA ? 1 : 0) + stick.x, l = Math.max(1, Math.hypot(f, s)), v = 2.3 * dt / l; me.yaw += ((key.ArrowLeft ? 1 : 0) - (key.ArrowRight ? 1 : 0)) * 1.7 * dt; me.x += (-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * v; me.z += (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * v; collide() }
+    cam.position.set(me.x, 1.42, me.z); cam.rotation.set(me.pitch, me.yaw, 0);
+    off += (offT - off) * Math.min(1, dt * 5); const w = innerWidth, hh = innerHeight; if (off > .002) cam.setViewOffset(w, hh, 0, off * hh, w, hh); else if (cam.view?.enabled) cam.clearViewOffset();
+    hold.position.y += ((me.low ? -.56 : -.31) - hold.position.y) * Math.min(1, dt * 5); hold.rotation.z = calm ? 0 : Math.sin(time * 1.1) * .012;
+    for (const n in P) { const p = P[n], dx = me.x - p.g.position.x, dz = me.z - p.g.position.z, want = Math.atan2(dx, dz); let d = Math.atan2(Math.sin(want - p.g.rotation.y), Math.cos(want - p.g.rotation.y)); if (p.face) { p.g.rotation.y += d * Math.min(1, dt * 4); d *= .3 } else { const b = Math.atan2(Math.sin(p.base - p.g.rotation.y), Math.cos(p.base - p.g.rotation.y)); p.g.rotation.y += b * Math.min(1, dt * 3) } const hy = Math.abs(d) < 1.3 && p.m !== 'sad' ? Math.max(-.7, Math.min(.7, d)) : 0; p.hd.rotation.y += (hy - p.hd.rotation.y) * Math.min(1, dt * 4); p.hd.rotation.x += ((p.m === 'sad' ? .4 : 0) - p.hd.rotation.x) * Math.min(1, dt * 4); p.bod.scale.y = 1 + Math.sin(time * 1.8 + p.ph) * .008; const ex = p.m === 'happy' && !calm ? Math.abs(Math.sin(time * 4 + p.ph)) * .035 : 0; p.g.position.y += (ex - p.g.position.y) * .3; const up = p.wave ? 2.5 + (calm ? 0 : Math.sin(time * 8) * .25) : 0; p.arms[1].rotation.z += ((up || .16) - p.arms[1].rotation.z) * Math.min(1, dt * 7); const fw = p.carry ? -1.05 : 0; for (const a of p.arms) a.rotation.x += (fw - a.rotation.x) * Math.min(1, dt * 6) }
+    if (rainM.visible) { const a = rainG.attributes.position; for (let i = 0; i < 900; i += 2) { let y = a.getY(i) - dt * 7; if (y < 0) y += 5; a.setY(i, y); a.setY(i + 1, y - .22) } a.needsUpdate = true }
+    if (snow.visible) { const a = sG.attributes.position; for (let i = 0; i < N; i++) { let y = a.getY(i) - dt * .22; if (y < 0) y += 3.2; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(time + i) * dt * .06) } a.needsUpdate = true }
+    if (frame % 4 === 0) { for (let i = 0; i < lamps.length; i++) { const b = (calm ? .8 : .62 + .38 * Math.sin(time * 1.6 + i * 1.7)) * glow, c = LC[i % 5]; pc.setXYZ(i, c.r * b, c.g * b, c.b * b) } pc.needsUpdate = true }
+    flakes.forEach((f, i) => f.rotation.y = calm ? .3 : Math.sin(time * .4 + i) * .8); notes.forEach(n => { if (n.to) { n.position.lerp(n.to, Math.min(1, dt * 1.6)) } if (n.bill) n.lookAt(cam.position) });
+    for (const m of marks) { m.s.rotation.y = time * 1.5; m.g.position.y = m.y + (calm ? 0 : Math.sin(time * 2.2) * .04); tmp.copy(m.pos); tmp.y += .28; tmp.project(cam); const bw = m.el.offsetWidth, behind = tmp.z > 1; let x = (tmp.x * .5 + .5) * w, y = (-tmp.y * .5 + .5) * hh; if (behind) { x = w - x; x = x < w / 2 ? 0 : w; y = hh * .45 } x = Math.max(8, Math.min(w - bw - 8, x - bw / 2)); y = Math.max(70, Math.min(hh - 160, y - 40)); m.el.style.transform = `translate(${x}px,${y}px)` }
+    if (!anim && marks.length) { const c = marks.filter(m => m.el.offsetParent); c.sort((a, b) => a.pos.x - b.pos.x) }
+  }
+  let run = true; document.addEventListener('visibilitychange', () => { run = !document.hidden; clock.l = performance.now() });
+  let broke = false; const loop = () => { requestAnimationFrame(loop); if (!run || !$('#teach').hidden || broke) return; const n = performance.now(), dt = Math.min(.05, (n - clock.l) / 1000); clock.l = n; step(dt); R.render(scene, cam) }; loop(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); broke = true }); canvas.addEventListener('webglcontextrestored', () => broke = false);
+  board(['聖誕快樂', '交換禮物']); light('dusk'); games.visible = true;
+  return { T, V, me, P, glide, board, light, held, hbox, hold, props, orb, ring, snow, card, notes, clearNotes, marker, unmark, marks, picks, phones, set pick(f) { onPick = f }, set shift(v) { offT = v }, cancel() { anim = null }, tree, step, time: () => time };
+}
+
+/* ---------- 介面元件 ---------- */
+const panel = $('#panel');
+const dead = () => new Promise(() => { });
+function show(...kids) { panel.replaceChildren(...kids.filter(k => k != null)); panel.hidden = false; panel.style.animation = 'none'; panel.offsetWidth; panel.style.animation = ''; panel.scrollTop = 0; W.shift = innerWidth < innerHeight ? .2 : .19 }
+function hide() { panel.hidden = true; W.shift = 0 }
+const step = n => [...$('#steps').children].forEach((l, i) => { l.className = i < n ? 'ok' : i === n ? 'on' : '' });
+const ask = (build) => { const id = runId; return new Promise(r => build(v => { if (id === runId) { r(v) } })) };
+const say = (who, text, btn = '繼續') => ask(r => { speak(text); const b = h('button', { className: 'go', textContent: btn, onclick: () => r() }); show(who ? h('span', { className: 'who', textContent: who }) : null, h('p', { className: 'say', textContent: text }), h('div', { className: 'row end' }, b)); b.focus({ preventScroll: true }) });
+const CARE = /想死|去死|自殺|自殘|割腕|不想活|不想活著|傷害自己|想消失|打我|霸凌|欺負我|沒有?人喜歡我|討厭自己|我很笨|好絕望/, RUDE = /幹你|靠北|靠腰|白[癡痴]|智障|爛死|垃圾|噁心|北七|他媽|媽的|三小|去死/;
+const write = (title, starts, ph) => ask(r => {
+  speak(title); const t = h('textarea', { className: 'w', id: 'ans', maxLength: 60, placeholder: ph }); t.setAttribute('aria-label', title); const n = h('p', { className: 'note', hidden: true, role: 'alert' }); let warned = false;
+  const ok = h('button', { className: 'go', textContent: '寫好了', onclick() { const v = t.value.replace(/\s+/g, ' ').trim(), core = starts.reduce((a, s) => a.replace(s.replace(/_+/g, ''), ''), v).replace(/[\s，。！？、,.!?_~～]/g, ''); if (v.replace(/[\s，。！？,.!?]/g, '').length < 2) { n.textContent = '寫下一句話，短短的也可以。'; n.hidden = false; t.focus(); return } if (!core && starts.some(s => v === s)) { n.textContent = '開頭有了，再接著寫完它。'; n.hidden = false; t.focus(); return } if (RUDE.test(v) && !CARE.test(v) && !warned) { warned = true; n.textContent = '如果有人對你說這句話，你會覺得舒服嗎？試著換一種說法。'; n.hidden = false; t.focus(); return } r(v) } });
+  t.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ok.click() } };
+  show(h('h2', { textContent: title }), t, h('div', { className: 'row' }, h('span', { textContent: '可以從這裡開始：', style: 'align-self:center;font-size:15px' }), ...starts.map(s => h('button', { type: 'button', className: 'chip', textContent: s + '…', onclick() { t.value = s; t.focus(); t.setSelectionRange(s.length, s.length) } }))), n, h('div', { className: 'row end' }, ok)); if (!matchMedia('(pointer:coarse)').matches) t.focus({ preventScroll: true });
+});
+const level = (title, btn) => ask(r => { speak(title); let v = 0; const ok = h('button', { className: 'go', textContent: btn, disabled: true, onclick: () => r(v) }); const lv = h('div', { className: 'lv' }, ...[1, 2, 3, 4, 5].map(i => h('button', { textContent: i, 'aria-pressed': 'false', onclick(e) { v = i;[...lv.children].forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); ok.disabled = false } }))); show(h('h2', { textContent: title }), lv, h('div', { className: 'ends' }, h('span', { textContent: '1 很平靜' }), h('span', { textContent: '5 非常不舒服' })), h('div', { className: 'row end' }, ok)) });
+const feelings = () => ask(r => { const t = '這時候你心裡有什麼感覺？可以選好幾個。'; speak(t); const s = new Set, ok = h('button', { className: 'go', textContent: '選好了', disabled: true, onclick: () => r([...s]) }); show(h('h2', { textContent: t }), h('div', { className: 'row' }, ...FEEL.map(f => h('button', { className: 'chip', textContent: f, 'aria-pressed': 'false', onclick(e) { s.has(f) ? s.delete(f) : s.add(f); e.currentTarget.setAttribute('aria-pressed', s.has(f)); ok.disabled = !s.size } }))), h('div', { className: 'row end' }, ok)) });
+
+// 走到目標：可以自己走、點標記，或按「帶我過去」
+async function explore(text, list, one = true) {
+  const id = runId; hide(); W.me.free = true; $('#ht').textContent = text; speak(text); const touch = matchMedia('(pointer:coarse)').matches; $('#hs').textContent = touch ? '拖曳畫面看四周，用左下角搖桿走動' : '拖曳滑鼠看四周，W A S D 走動'; $('#hint').hidden = false; $('#stick').hidden = !touch;
+  const ks = list.map(l => Object.assign(W.marker(l.pos, l.label), { l })); let left = ks.length;
+  return new Promise(res => {
+    let busy = false; const pick = async k => { if (busy || !W.marks.includes(k)) return; busy = true; $('#hint').hidden = true; W.me.free = false; const p = k.pos, dx = W.me.x - p.x, dz = W.me.z - p.z, d = Math.hypot(dx, dz), near = k.l.stand || (d > 1.7 ? [p.x + dx / d * 1.5, p.z + dz / d * 1.5] : null); await W.glide(near, p, near ? 1500 : 600); if (id !== runId) return; sfx.pick(); W.unmark(k); left--; if (k.l.text) await say(k.label ?? k.l.label, k.l.text, left ? '再找下一個' : '找到了'); if (id !== runId) return; if (one || !left) { W.pick = null; W.marks.slice().forEach(W.unmark); $('#stick').hidden = true; W.me.free = false; hide(); res(k.l) } else { hide(); $('#ht').textContent = `${text}，還有 ${left} 個`; $('#hint').hidden = false; W.me.free = true; busy = false } };
+    W.pick = pick; ks.forEach(k => k.el.onclick = () => pick(k)); $('#lead').onclick = () => pick(W.marks[0]);
+  });
+}
+
+/* ---------- 遊戲流程 ---------- */
+let who = null;
+function resetWorld() { runId++; W.me.low = 0; W.cancel(); W.marks.slice().forEach(W.unmark); W.pick = null; W.clearNotes(); W.held(null); W.orb.visible = W.ring.visible = W.snow.visible = false; W.me.free = false; $('#hint').hidden = $('#stick').hidden = true; hide(); $('#gl').className = ''; $('#mood').style.opacity = 0; W.phones.visible = false; W.picks.forEach(p => p.visible = true); for (const n in W.P) { const p = W.P[n]; p.mood('calm'); p.face = p.carry = p.wave = 0; p.g.position.set(p.home[0], 0, p.home[1]) } step(-1); try { speechSynthesis.cancel() } catch { } }
+
+async function breathe() {
+  const id = runId; await say(null, '先停下來。\n看著光球，跟著它慢慢呼吸三次。', '開始呼吸'); W.orb.visible = W.ring.visible = true; W.shift = .19; const t = h('h2', { style: 'text-align:center;font-size:26px' }), s = h('p', { style: 'text-align:center' }); show(t, s);
+  const move = async (a, b, ms) => { const n = 60; const t0 = performance.now(), d = ms / speed(); await new Promise(r => { const f = () => { const k = Math.min(1, (performance.now() - t0) / d), e = (1 - Math.cos(k * Math.PI)) / 2; W.orb.scale.setScalar(a + (b - a) * e); k < 1 && id === runId ? requestAnimationFrame(f) : r() }; f() }) };
+  for (let i = 0; i < 3; i++) { s.textContent = `第 ${i + 1} 次，共 3 次`; t.textContent = '慢慢吸氣'; speak('慢慢吸氣'); sfx.inn(); await move(.75, 1.75, 4000); if (id !== runId) return dead(); t.textContent = '慢慢吐氣'; speak('慢慢吐氣'); sfx.out(); $('#mood').style.opacity = Math.max(0, .62 - (i + 1) * .21); await move(1.75, .75, 5000); if (id !== runId) return dead() }
+  W.orb.visible = W.ring.visible = false; await say(null, '很好，你讓自己停下來了。\n心情不用馬上變好，先慢慢平靜就可以。');
+}
+async function consequences(S, rec) {
+  const P = W.P, g = P[S.who], pos = () => W.V(g.g.position.x, 1.2, g.g.position.z), seen = new Set, order = S.acts.map((a, i) => [Math.random(), a]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+  g.face = 1; await W.glide(null, pos(), 900);
+  for (; ;) {
+    const a = await ask(r => { const t = '如果這樣做，會發生什麼事？選一個看看。'; speak(t); show(h('h2', { textContent: t }), ...order.map(o => h('button', { className: 'opt', onclick: () => r(o) }, o.t, seen.has(o) ? h('small', { textContent: '看過結果了' }) : null))) });
+    rec.firstAct ||= a.cat; seen.add(a); hide();
+    if (a.bad) { sfx.low(); g.mood('sad'); for (const n in P) if (P[n] !== g) P[n].mood('shy'); $('#gl').className = 'grey'; await W.glide(null, pos(), 700); await wait(700); await say('可能的結果', a.say, '時光倒流，換個做法'); $('#gl').className = ''; for (const n in P) P[n].mood('calm'); sfx.pick(); await wait(500) }
+    else { sfx.open(); for (const n in P) P[n].mood('happy'); await wait(500); await say('可能的結果', a.say, '我選擇這樣做'); rec.act = a.cat; for (const n in P) P[n].mood('calm'); g.face = 0; hide(); return }
+  }
+}
+async function play(key) {
+  resetWorld(); const id = runId, V = W.V, P = W.P; $('#menu').hidden = $('#start').hidden = true; $('#hud').hidden = false; W.me.sway = false; Object.assign(W.me, { x: 0, z: 2.55, yaw: 0, pitch: 0 });
+  const rec = { id: `${who.k || '未填'}_${who.n}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.replace(/[\/.#$\[\]\s]/g, '_'), klass: who.k, nick: who.n, scene: key, sceneName: SC[key].name, ts: Date.now() };
+  let S = SC[key]; const g = P[S.who];
+  if (key === 'gift') {
+    W.light('dusk'); W.board(['聖誕快樂', '交換禮物']); await say('老師', '今天是大家期待好久的交換禮物時間！\n走到聖誕樹旁，選一個禮物吧。');
+    const c = await explore('走到聖誕樹旁，選一個禮物', GIFTS.map((x, i) => ({ gift: x, i, label: `${i + 1} 號禮物`, pos: V(W.picks[i].position.x, .62, W.picks[i].position.z), stand: [W.picks[i].position.x - .35, -.1] })));
+    const G = c.gift; S = giftScene(G); rec.gift = G.name; W.picks[c.i].visible = false; W.held('box', G.color); await W.glide([0, 1.1], V(.35, 1.15, -.9), 1500);
+    await say(null, '你拿到禮物了，會是什麼呢？', '打開禮物'); hide(); sfx.open();
+    const L = W.hbox.lid; for (let i = 0; i <= 30; i++) { L.position.y = .216 + i * .02; L.rotation.z = i * .03; L.position.x = i * .012; await wait(18) } await wait(200); W.held(G.id); await wait(700); if (id !== runId) return;
+    await say('我', S.event); P.小傑.mood('wow'); P.小傑.carry = P.小傑.face = 1; W.phones.visible = true; sfx.open(); W.glide(null, V(.35, 1.2, -.9), 800); await say('小傑', S.luckySay); P.小傑.mood('happy');
+  } else {
+    W.light(S.rain ? 'rain' : 'day'); W.board(S.board); if (S.held) W.held(S.held); const at = { board: V(-.95, .72, -4.0), window: V(-4.85, 1.75, -.75), teacher: V(1.5, 1.95, -3.2) }[S.at], stand = { board: [-.95, -1.75], window: [-3.35, -.75], teacher: [1.0, -1.75] }[S.at];
+    await explore(S.goal, [{ label: S.go, pos: at, stand }]); if (key === 'test') { P.老師.face = 1; W.held('test'); await wait(500) } else if (S.at === 'board') { W.glide([-.95, -1.5], V(-.9, 1.85, -4.2), 900) }
+    await say('我', S.event); const l = P[S.lucky]; l.mood('happy'); l.face = 1; W.glide([-.2, 1.4], V(l.home[0], 1.2, l.home[1]), 1500); await say(S.lucky, S.luckySay);
+  }
+  W.me.low = 1; $('#mood').style.opacity = .62; sfx.low(); rec.feel = await feelings(); rec.before = await level('現在有多不舒服？', '選好了'); save(rec);
+  step(0); await breathe();
+  step(1); await consequences(S, rec); save(rec); P.小傑.carry = 0; P.小傑.face = 0;
+  step(2); await say(null, '把注意力移開一下。\n教室裡藏著三個值得珍惜的地方，去找找看。', '開始找');
+  const spots = { 手上的禮物: V(.95, .95, 1.6), 手上的考卷: V(.95, .95, 1.6), 聖誕樹: V(2.55, 1.5, -1.75), 同學們: V(-2.5, 1.95, .95), 小安的桌子: V(-4.0, 1.1, 1.8), 桌上的桌遊: V(-4.0, 1.1, 1.8), 黑板: V(-1.2, 1.6, -4.0), 阿哲和小雨: V(-2.5, 1.95, .95), 窗外的雨: V(-4.85, 1.75, -.75), 老師: V(1.5, 1.95, -3.2) }, stands = { 聖誕樹: [1.3, -.9], 黑板: [-1.2, -1.9], 窗外的雨: [-3.3, -.75], 同學們: [-1.0, 1.4], 阿哲和小雨: [-1.0, 1.4], 老師: [1.0, -1.75], 小安的桌子: [-2.9, 2.3], 桌上的桌遊: [-2.9, 2.3] };
+  await explore('找到三個發光的星星', S.stars.map(([l, t]) => ({ label: l, text: t, pos: spots[l], stand: stands[l] })), false);
+  W.glide([0, 1.6], V(0, 1.4, -2.5), 1200);
+  rec.comfort = await write('現在，你會對自己說什麼話來安慰或鼓勵自己？', ['沒關係，', '雖然', '下次我可以'], '寫下你想對自己說的話'); if (CARE.test(rec.comfort)) rec.care = true; save(rec); hide(); sfx.open();
+  { const c = W.card(rec.comfort); c.bill = 1; const m = W.me; c.position.set(m.x - Math.sin(m.yaw) * 1.7, .7, m.z - Math.cos(m.yaw) * 1.7); c.to = V(m.x - Math.sin(m.yaw) * 1.7, 1.62, m.z - Math.cos(m.yaw) * 1.7) } await wait(1500); if (id !== runId) return;
+  await say(null, rec.care ? '謝謝你把心裡的話寫出來。\n這種感覺很重要，等一下可以找老師或信任的大人聊聊。' : '把這句話記在心裡。\n下次遇到不如預期的事，也可以拿出來用。'); W.clearNotes();
+  step(3); g.face = 1; await explore('走過去和小安說說話', [{ label: '小安', pos: V(g.home[0], 1.75, g.home[1]), stand: [g.home[0] + .55, g.home[1] + 1.25] }]); W.glide(null, V(g.home[0], 1.2, g.home[1]), 500); g.mood('shy');
+  await say('小安', S.story); rec.reply = await write(S.ask, key === 'gift' ? ['謝謝你', '我看到你', '我會把它'] : ['謝謝你', '我們一起', '有你在'], '寫下你想對小安說的話'); save(rec); hide(); g.mood('happy'); g.wave = 1; for (const n in P) P[n].mood('happy'); sfx.open(); await wait(900); await say('小安', S.reply); g.wave = 0;
+  // 感恩結尾
+  hide(); W.held(null); $('#mood').style.opacity = 0; W.light('end'); W.snow.visible = true; [['小安', 1.55, -1.75], ['老師', -.45, -3.1], ['小傑', 3.05, -1.05], ['小雨', .95, -2.5], ['小晴', 4.1, -.7], ['阿哲', .3, -2.95]].forEach(([n, x, z]) => { const p = P[n]; p.g.position.set(x, 0, z); p.face = 1 }); await W.glide([1.1, 1.0], V(2.6, 1.35, -2.4), 2200); if (id !== runId) return;
+  await say('老師', key === 'gift' ? '禮物不一定剛好是我們想要的，但每份禮物後面，都有一個人的心意。\n聖誕節，也是說謝謝的日子。' : '事情不一定照著我們想的走，但身邊常常有人在幫忙。\n聖誕節快到了，也是說謝謝的日子。');
+  rec.thanks = await write('我的聖誕感恩心意：今天你想謝謝誰？為什麼？', ['我想謝謝', '謝謝老師', '謝謝家人'], '例如：我想謝謝……，因為……'); if (CARE.test(rec.thanks + rec.reply)) rec.care = true; save(rec); hide(); sfx.end();
+  { const c = W.card(rec.thanks, '#fff'); c.position.set(1.6, .6, -.4); c.to = innerWidth < innerHeight ? V(2.05, 2.2, -1.25) : V(1.5, 1.92, -1.2); c.bill = 1 } await wait(1900); if (id !== runId) return;
+  rec.after = await level('走完這一趟，現在還有多不舒服？', '選好了'); rec.done = true; save(rec); step(4);
+  await ask(r => { const t = rec.after < rec.before ? '你讓自己比剛剛平靜了一些。' : '心情還沒變好也沒關係，你已經練習了照顧自己的方法。'; speak(t); show(h('h2', { textContent: t }), h('div', { className: 'mine' }, h('small', { textContent: '我對自己說' }), rec.comfort), h('div', { className: 'mine' }, h('small', { textContent: '我的聖誕感恩心意' }), rec.thanks), h('div', { className: 'row end' }, h('button', { textContent: '換下一位同學', onclick: logout }), h('button', { className: 'go', textContent: '試試別的情境', onclick: menu }))) });
+}
+function menu() { resetWorld(); W.light('dusk'); W.me.sway = true; $('#hud').hidden = true; $('#start').hidden = true; $('#menu').hidden = false; }
+function logout() { resetWorld(); W.light('dusk'); W.me.sway = true; who = null; $('#nick').value = ''; $('#hud').hidden = $('#menu').hidden = true; $('#start').hidden = false; }
+for (const k in SC) $('#scs').append(h('button', { className: 'sc' + (SC[k].big ? ' big' : ''), onclick: () => play(k) }, h('i', { textContent: SC[k].tag }), h('b', { textContent: SC[k].name }), h('span', { textContent: SC[k].brief })));
+$('#out').onclick = logout; $('#tts').onclick = e => { tts = !tts; e.currentTarget.setAttribute('aria-pressed', tts); if (tts) speak(panel.hidden ? $('#ht').textContent : panel.innerText.split('\n').slice(0, 3).join('。')); else speechSynthesis?.cancel() }; $('#snd').onclick = e => { sound = !sound; e.currentTarget.setAttribute('aria-pressed', sound) }; $('#quit').onclick = () => modal('要離開這個情境嗎？', '已經寫好的回覆會保留。', '離開', () => { menu() });
+$('#login').onsubmit = e => { e.preventDefault(); const n = $('#nick').value.trim(), er = $('#err'); if (!n) { er.textContent = '請先寫座號或代號。'; er.hidden = false; $('#nick').focus(); return } if (!W) { er.textContent = T === null ? '3D 教室載入失敗，請檢查網路後重新整理。' : '教室還在準備，請稍等幾秒。'; er.hidden = false; return } er.hidden = true; AC ||= window.AudioContext ? new AudioContext() : null; AC?.resume(); who = { k: $('#klass').value.trim(), n }; menu() };
+function modal(t, p, btn, ok, input) { const d = $('#dlg'), i = input && h('input', { type: 'password', id: 'tpw', autocomplete: 'off', placeholder: '老師密碼' }), n = h('p', { className: 'note', hidden: true }); $('#df').replaceChildren(h('h2', { textContent: t }), p ? h('p', { textContent: p }) : '', i || '', n, h('div', { className: 'row end' }, h('button', { type: 'button', textContent: '取消', onclick: () => d.close() }), h('button', { className: 'go', textContent: btn }))); $('#df').onsubmit = e => { e.preventDefault(); const m = ok(i?.value); if (typeof m === 'string') { n.textContent = m; n.hidden = false } else d.close() }; d.showModal(); i?.focus() }
+
+/* ---------- 教師後台 ---------- */
+$('#tbtn').onclick = () => modal('老師後台', '', '進入', v => { if (v !== TEACHER_PASSWORD) return '密碼不對，請再試一次。'; $('#teach').hidden = false; listen(); draw() }, true);
+$('#tout').onclick = () => { unsub?.(); unsub = null; demo = null; $('#demo').textContent = '看示範資料'; $('#teach').hidden = true };
+let unsub, names = false; function listen() { if (!cloud || unsub) return; unsub = cloud.f.onSnapshot(col(), s => { remote = {}; s.forEach(d => remote[d.id] = { ...d.data(), id: d.id }); cloudState = '已連線'; netText(); draw() }, e => { cloudState = '讀不到雲端紀錄，請檢查 Firebase 規則'; unsub = null; console.warn(e); netText() }) }
+const DEMO = [['沒關係，還有下次機會', '謝謝你準備這份禮物', '我想謝謝小安，因為他用心準備禮物'], ['深呼吸，我可以的', '謝謝你的心意', '謝謝媽媽每天幫我準備早餐'], ['雖然不是我想要的，但是有人用心準備', '我會好好使用它', '我想謝謝老師，因為老師很有耐心'], ['沒關係，下次會更好', '謝謝你，我很喜歡顏色', '謝謝同學陪我一起玩'], ['先冷靜，慢慢來', '謝謝你願意跟我同組', '謝謝家人陪伴我'], ['下次我可以再試試看，加油', '我們一起加油', '我想謝謝老師教我數學'], ['沒關係，慢慢進步就好', '謝謝你教我', '謝謝朋友在我難過的時候陪伴我'], ['深呼吸，開心比較重要', '謝謝你帶桌遊', '謝謝爸爸下雨天來接我']].map((d, i) => ({ id: 'demo' + i, klass: ['701', '702'][i % 2], nick: '示範' + (i + 1), scene: ['gift', 'gift', 'gift', 'rain', 'group', 'test', 'test', 'rain'][i], comfort: d[0], reply: d[1], thanks: d[2], before: 3 + i % 3, after: 1 + i % 3, firstAct: '深呼吸並道謝', ts: Date.now() - i * 6e5, done: true }));
+const DICT = ['還有下次機會', '下次會更好', '下次機會', '用心準備', '慢慢進步', '慢慢來', '沒關係', '深呼吸', '沒問題', '我可以的', '我可以', '不要緊', '再試試看', '再試一次', '謝謝你', '謝謝', '感謝', '感恩', '老師', '同學', '媽媽', '爸爸', '家人', '朋友', '好朋友', '爺爺', '奶奶', '阿公', '阿嬤', '哥哥', '姊姊', '弟弟', '妹妹', '心意', '禮物', '加油', '冷靜', '陪伴', '幫忙', '一起玩', '一起', '下次', '開心', '早餐', '桌遊', '聖誕節', '聖誕快樂', '小安', '小傑', '小雨', '阿哲', '小晴', '筆記本', '毛線襪', '小雪人', '進步', '努力', '耐心', '珍惜', '照顧', '很棒', '分組', '同組'].sort((a, b) => b.length - a.length);
+const STOP = new Set('因為 所以 雖然 但是 可是 不是 就是 還是 還有 這個 那個 這樣 那樣 什麼 自己 我們 你們 他們 我想 想要 可以 覺得 知道 今天 現在 時候 每天 比較 已經 如果 而且 然後 或是 真的 非常 一個 這份 一次 沒有 願意 有人 讓我 給我 幫我 陪我 跟我 教我 他們 她們 它們 有點 其實 一直 以後 之後 的話 就好 很有 我會 好好 準備 很喜歡 喜歡 使用 不是 這次 那麼 一點 很多 起來 只是 自己的 不會 重要 用心'.split(' ')); STOP.delete('用心'); STOP.delete('重要');
+const segr = Intl.Segmenter ? new Intl.Segmenter('zh-Hant', { granularity: 'word' }) : null;
+function words(t) { const out = new Set; let rest = ''; const flush = () => { if (!rest) return; if (segr) for (const s of segr.segment(rest)) { const w = s.segment.trim(); if (s.isWordLike && [...w].length > 1 && !STOP.has(w)) out.add(w) } rest = '' }; for (let i = 0; i < t.length;) { const d = DICT.find(w => t.startsWith(w, i)); if (d) { flush(); out.add(d); i += d.length } else { rest += t[i++] } } flush(); return out }
+const canon = w => ({ 謝謝你: '謝謝', 感謝: '謝謝', 我可以的: '我可以' }[w] || w);
+const KEYS = { a: [['thanks', '感恩心意'], ['reply', '對對方說']], b: [['comfort', '安慰自己']] }, sel = { a: null, b: null }, lay = { a: [], b: [] };
+const ASK = { a: ['哪些人最常出現在大家的感謝裡？', '這份感謝，你可以怎麼讓對方知道？', '不喜歡的禮物裡，藏著什麼樣的心意？'], b: ['哪一句話最能讓你平靜下來？為什麼？', '如果好朋友遇到一樣的事，你會把哪一句送給他？', '下次遇到不如預期的事，你想先試哪個方法？'] };
+const isOff = (r, k) => hidden[r.id + k] ?? !!r.care;
+function data() { return demo || Object.values({ ...Object.fromEntries(Object.entries(local).map(([k, v]) => [k, { ...v, id: k }])), ...remote }).filter(r => r.comfort || r.thanks).sort((a, b) => b.ts - a.ts) }
+function filtered() { return data().filter(r => (!$('#fk').value || (r.klass || '未填') === $('#fk').value) && (!$('#fs').value || r.scene === $('#fs').value || ($('#fs').value === 'school' && r.scene !== 'gift'))) }
+function opts(e, l) { const v = e.value; e.replaceChildren(...l.map(([a, b]) => h('option', { value: a, textContent: b }))); if (l.some(x => x[0] === v)) e.value = v }
+function draw() {
+  if ($('#teach').hidden) return; netText(); const all = data(); opts($('#fk'), [['', '全部班級'], ...[...new Set(all.map(r => r.klass || '未填'))].sort().map(k => [k, k])]); opts($('#fs'), [['', '全部情境'], ['gift', '聖誕交換禮物'], ['school', '校園情境（全部）'], ...Object.keys(SC).slice(1).map(k => [k, SC[k].name])]);
+  const L = filtered(), dn = L.filter(r => r.before && r.after), av = k => (dn.reduce((s, r) => s + r[k], 0) / dn.length).toFixed(1); $('#sum').textContent = `${demo ? '示範資料，' : ''}${L.length} 次練習` + (dn.length ? `，不舒服程度平均 ${av('before')} 降到 ${av('after')}`.replace('降到', +av('after') < +av('before') ? '降到' : '變成') : '');
+  cloudDraw('a', L); cloudDraw('b', L);
+  const care = L.filter(r => r.care), C = $('#care'); C.hidden = !care.length; C.replaceChildren(h('h3', { textContent: '這些回覆可能需要老師私下關心' }), h('p', { textContent: '系統用關鍵字找出來，可能有遺漏或誤判。這些回覆預設不會放進文字雲。' }), ...care.map(r => h('p', { textContent: `${r.klass || ''} ${r.nick}：${[r.comfort, r.reply, r.thanks].filter(Boolean).join('／')}` })));
+  const cell = (r, k) => { if (!r[k]) return h('td', { textContent: '未填' }); const o = isOff(r, k), t = h('td', { className: o ? 'off' : '' }, h('span', { textContent: r[k] }), h('br'), h('button', { textContent: o ? '放回文字雲' : '不放進文字雲', onclick() { hidden[r.id + k] = !o; ls.set(LSH, hidden); draw() } })); return t };
+  $('#rows').replaceChildren(...L.map(r => h('tr', {}, h('td', { textContent: names ? `${r.klass || ''} ${r.nick}` : '已隱藏' }), h('td', { textContent: (SC[r.scene]?.name || '') + (r.gift ? `（${r.gift}）` : '') }), cell(r, 'comfort'), cell(r, 'reply'), cell(r, 'thanks'), h('td', { textContent: r.before ? `${r.before} → ${r.after || '未完成'}` : '' }), h('td', { textContent: r.firstAct || '' }), h('td', { textContent: new Date(r.ts).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }))));
+}
+const PAL = { a: ['#b3202c', '#8f4a00', '#1f6b45', '#d04a1e', '#7a1f4e'], b: ['#0f5347', '#1f5f9e', '#7a3f94', '#a84a12', '#2b6f2f'] }, mc = document.createElement('canvas').getContext('2d');
+function cloudDraw(k, L) {
+  const root = $('#c' + k), box = root.querySelector('.cv'), w = box.clientWidth, hh = box.clientHeight, cnt = new Map; const sent = []; const whole = $('#fm').value === 's';
+  for (const r of L) for (const [f, n] of KEYS[k]) { if (!r[f] || isOff(r, f)) continue; const ws = whole ? new Set([r[f]]) : new Set([...words(r[f])].map(canon)); sent.push({ t: r[f], n, ws }); ws.forEach(x => cnt.set(x, (cnt.get(x) || 0) + 1)) }
+  let list = [...cnt].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length).slice(0, whole ? 24 : 60); if (sel[k] && !cnt.has(sel[k])) sel[k] = null; lay[k] = [];
+  if (!list.length) box.replaceChildren(h('p', { textContent: '還沒有回覆。學生完成後，文字會出現在這裡。' }));
+  else {
+    const mx = list[0][1], base = whole ? Math.min(30, w / 14) : Math.min(84, w / 6.2, hh / 4); let sc = 1, pl;
+    for (let tr = 0; tr < 14; tr++, sc *= .88) { pl = []; let ok = true; for (const [t, n] of list) { const s = Math.max(14, base * sc * (whole ? .75 + .25 * n / mx : .3 + .7 * Math.sqrt(n / mx) * (mx === 1 ? .62 : 1))); mc.font = `700 ${s}px "LXGW WenKai TC","BiauKai",sans-serif`; const tw = mc.measureText(t).width + 12, th = s * 1.16; let hit = null; for (let a = 0; a < 420; a += .22) { const r = a * 2.1, x = w / 2 + Math.cos(a) * r * (w / hh) * .72 - tw / 2, y = hh / 2 + Math.sin(a) * r * .8 - th / 2; if (x < 2 || y < 2 || x + tw > w - 2 || y + th > hh - 2) { if (r > w) break; continue } if (!pl.some(p => x < p.x + p.w && x + tw > p.x && y < p.y + p.h && y + th > p.y)) { hit = { x, y, w: tw, h: th }; break } } if (!hit) { if (tr < 13) { ok = false; break } continue } pl.push({ ...hit, t, n, s, c: PAL[k][pl.length % 5] }) } if (ok) break }
+    lay[k] = pl; box.replaceChildren(...pl.map(p => { const b = h('button', { textContent: p.t, title: `${p.n} 則回覆`, onclick() { sel[k] = sel[k] === p.t ? null : p.t; draw() } }); b.setAttribute('aria-pressed', sel[k] === p.t); Object.assign(b.style, { left: p.x + 6 + 'px', top: p.y + 'px', fontSize: p.s + 'px', color: p.c, lineHeight: 1.16 }); return b }));
+  }
+  const q = root.querySelector('.qs'); if (sel[k]) { const m = sent.filter(s => s.ws.has(sel[k])); q.replaceChildren(h('strong', { textContent: `有「${sel[k]}」的 ${m.length} 則回覆` }), ...m.map(s => h('div', { className: 'q', textContent: s.t })), h('div', {}, h('button', { textContent: '回到討論題', onclick() { sel[k] = null; draw() } }))) } else q.replaceChildren(h('strong', { textContent: '一起討論（點文字雲裡的詞，可以看完整回覆）' }), h('ul', {}, ...ASK[k].map(t => h('li', { textContent: t }))));
+}
+for (const e of ['#fk', '#fs', '#fm']) $(e).onchange = draw; $('#names').onclick = e => { names = !names; e.currentTarget.setAttribute('aria-pressed', names); e.currentTarget.textContent = names ? '隱藏座號或代號' : '顯示座號或代號'; draw() }; $('#demo').onclick = e => { demo = demo ? null : DEMO; e.currentTarget.textContent = demo ? '回到真實資料' : '看示範資料'; draw() };
+async function saveFile(name, blob) { if (inArtifact) { const d = await claude.use('downloads'); try { if (!d) throw 0; await d.save({ filename: name, data: blob }) } catch { modal('沒有存檔', '這個預覽畫面無法存檔，請在正式網站使用。', '知道了', () => { }) } return } const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
+const today = () => { const d = new Date; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}` };
+$('#csv').onclick = () => { const q = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"` }; const rows = [['班級', '座號或代號', '情境', '禮物', '感受', '之前不舒服程度', '之後不舒服程度', '最先看的做法', '安慰自己', '對對方說', '我的聖誕感恩心意', '時間'], ...filtered().map(r => [r.klass, r.nick, SC[r.scene]?.name, r.gift, (r.feel || []).join('、'), r.before, r.after, r.firstAct, r.comfort, r.reply, r.thanks, new Date(r.ts).toLocaleString('zh-TW')])]; saveFile(`感恩回覆_${today()}.csv`, new Blob(['\uFEFF' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })) };
+document.querySelectorAll('.cl').forEach(c => { const k = c.id[1]; c.querySelector('[data-max]').onclick = e => { const m = c.classList.toggle('max'); e.currentTarget.textContent = m ? '縮小' : '放大'; draw() }; c.querySelector('[data-png]').onclick = () => { const b = c.querySelector('.cv'), S = 2, cv = document.createElement('canvas'); cv.width = b.clientWidth * S; cv.height = (b.clientHeight + 76) * S; const x = cv.getContext('2d'); x.scale(S, S); x.fillStyle = k === 'a' ? '#fff3e2' : '#e2f0ec'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = k === 'a' ? '#9c1a26' : '#0f5347'; x.font = '700 32px "Noto Sans TC",sans-serif'; x.textBaseline = 'top'; const ti = c.querySelector('h3').textContent; x.fillText(ti, 20, 22); for (const p of lay[k]) { x.font = `700 ${p.s}px "LXGW WenKai TC","BiauKai",sans-serif`; x.fillStyle = p.c; x.fillText(p.t, p.x + 6, p.y + 76 + p.s * .08) } cv.toBlob(b => saveFile(`${ti}_${today()}.png`, b), 'image/png') } });
+$('#wipe').onclick = () => { if (demo) return modal('現在是示範資料', '回到真實資料後才能清除紀錄。', '知道了', () => { }); const L = filtered(); if (!L.length) return modal('沒有可以清除的紀錄', '', '知道了', () => { }); modal(`清除目前篩選的 ${L.length} 筆紀錄？`, '清除後無法復原。需要的話請先匯出 CSV。', '清除', () => { (async () => { let bad = 0; for (const r of L) { try { if (cloud && remote[r.id]) await cloud.f.deleteDoc(cloud.f.doc(col(), r.id)); delete local[r.id]; delete remote[r.id] } catch { bad++ } } ls.set(LS, local); draw(); if (bad) modal('有些紀錄沒有清除', `${bad} 筆清除失敗，可能是 Firebase 規則不允許刪除。`, '知道了', () => { }) })() }) };
+new ResizeObserver(() => draw()).observe($('.clouds')); addEventListener('storage', e => { if (e.key === LS) { local = ls.get(LS, {}); draw() } });
+visualViewport?.addEventListener('resize', () => document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px'));
+
+/* ---------- 啟動 ---------- */
+(async () => {
+  const txt = '聖誕快樂交換禮物第一二三組阿哲小雨傑晴安我筆記本';
+  const [t] = await Promise.all([loadThree(), Promise.race([Promise.all([document.fonts.load('700 40px "LXGW WenKai TC"', txt), document.fonts.load('700 40px "Noto Sans TC"', txt)]).catch(() => { }), wait(3500)])]);
+  T = t; if (!T) { $('#net').textContent = '3D 教室載入失敗，請檢查網路後重新整理。'; return }
+  try { W = buildWorld(); window.__W = W } catch (e) { console.error(e); T = null; $('#net').textContent = '這台裝置無法顯示 3D 畫面，請換一台裝置或瀏覽器。' }
+  document.fonts.load('700 40px "LXGW WenKai TC"', txt).then(() => W && $('#hud').hidden && W.board(['聖誕快樂', '交換禮物'])).catch(() => { });
+})();
+</script>
+</body>
+</html>
