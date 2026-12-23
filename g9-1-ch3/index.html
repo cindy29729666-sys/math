@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>段考戰力儀表板：九年級 3-1~3-2 綜合複習</title>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+  body { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; background:#fafaf9; color:#292524; }
+  .fade-in { animation: fadeIn .25s ease-out; }
+  @keyframes fadeIn { from { opacity:.3; transform: translateY(4px);} to {opacity:1; transform:none;} }
+  @media (prefers-reduced-motion: reduce) { .fade-in { animation:none; } }
+  .btn-correct { background:#dcfce7 !important; border-color:#22c55e !important; color:#166534 !important; }
+  .btn-wrong { background:#fee2e2 !important; border-color:#ef4444 !important; color:#991b1b !important; }
+  .katex { font-size: 1.08em; }
+  .fig svg { max-width:100%; height:auto; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+  /* ===== 學習單預覽與列印 ===== */
+  #print-overlay { position: fixed; inset: 0; z-index: 80; background: #57534e; overflow-y: auto; }
+  .sheet { background: #fff; color:#111; width: 210mm; max-width: calc(100% - 24px); margin: 16px auto; padding: 14mm 14mm 12mm; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 11.5pt; line-height: 1.55; }
+  .sheet-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sheet-title { font-size: 16pt; font-weight: 800; letter-spacing: .02em; }
+  .sheet-sub { font-size: 9.5pt; color:#444; }
+  .sheet-fields { font-size: 10.5pt; display:flex; gap: 14px; white-space: nowrap; }
+  .sheet-fields span { border-bottom: 1px solid #111; display:inline-block; min-width: 18mm; }
+  .ver-tag { display:inline-block; border:1.5px solid #111; border-radius: 4px; padding: 0 6px; font-size: 9pt; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+  .sheet-guide { font-size: 9.5pt; color:#333; background:#f5f5f4; border-radius: 6px; padding: 5px 9px; margin-bottom: 8px; }
+  .pq { break-inside: avoid; page-break-inside: avoid; padding: 8px 0 10px; border-bottom: 1px dashed #bbb; display: flow-root; }
+  .pq-head { display:flex; gap: 6px; align-items:flex-start; }
+  .pq-no { font-weight: 800; min-width: 1.8em; }
+  .pq-adv { font-size: 8.5pt; border: 1px solid #111; border-radius: 3px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+  .pq-g { display: grid; grid-template-columns: minmax(0, 1fr) 40mm; gap: 10px; align-items: start; }
+  .pq-fig { padding-top: 4px; }
+  .pq-wfig { margin: 4px 0 4px 2em; }
+  .pq-wfig svg { max-width: 100%; height: auto; }
+  .pq-fig svg { width: 100%; height: auto; max-height: 44mm; }
+  .pq-opts { display:flex; flex-wrap: wrap; gap: 4px 22px; margin: 4px 0 2px 2em; font-size: 10.5pt; }
+  .pq-hint { margin: 5px 0 0 2em; border: 1.5px dashed #777; border-radius: 6px; padding: 3px 8px; font-size: 10.5pt; background: #fafafa; }
+  .pq-hint b { margin-right: 4px; }
+  .pq-work { margin: 6px 0 0 2em; position: relative; }
+  .pq-work .ans { position:absolute; right: 0; bottom: 0; font-size: 10.5pt; }
+  .pq-work .ans span { display:inline-block; border-bottom: 1px solid #111; min-width: 34mm; }
+  .key-table { width:100%; border-collapse: collapse; font-size: 10pt; }
+  .key-table td, .key-table th { border: 1px solid #999; padding: 3px 6px; vertical-align: top; text-align:left; }
+  .page-break { break-before: page; page-break-before: always; }
+  @page { size: A4; margin: 12mm 12mm 12mm 12mm; }
+  @media print {
+    body > *:not(#print-overlay) { display: none !important; }
+    #print-overlay { position: static !important; background: none !important; overflow: visible !important; }
+    .no-print { display: none !important; }
+    .sheet { box-shadow: none; margin: 0; padding: 0; width: auto; max-width: none; }
+    .sheet + .sheet { break-before: page; page-break-before: always; }
+    .pq-hint { background: none; }
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- 手機頂部列 -->
+<header class="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 flex items-center justify-between px-4 py-3">
+  <div class="font-black text-stone-800">九年級數學戰士</div>
+  <button onclick="toggleMobileMenu()" class="w-10 h-10 rounded-xl bg-stone-100 text-stone-700 text-xl" aria-label="開啟選單">☰</button>
+</header>
+
+<div class="flex">
+  <!-- 側邊欄 -->
+  <aside id="sidebar" class="hidden lg:flex fixed lg:sticky top-0 left-0 z-40 lg:z-10 h-screen w-80 bg-white border-r border-stone-200 flex-col overflow-y-auto">
+    <div class="px-7 pt-8 pb-6 bg-amber-50 border-b border-amber-100">
+      <div class="text-3xl font-black tracking-wide text-amber-600">MATH</div>
+      <div class="text-lg font-black text-stone-600 mt-1">九年級 3-1~3-2 複習</div>
+    </div>
+    <nav id="nav-list" class="flex-1 px-4 pt-5 space-y-1"></nav>
+    <div class="p-4 space-y-2 border-t border-stone-100">
+      <button onclick="openPrintSetup()" class="w-full text-left px-4 py-3 rounded-2xl bg-stone-800 text-white font-bold hover:bg-stone-700">🖨️ 列印紙本學習單</button>
+      <div id="user-info" class="text-sm"></div>
+      <button onclick="openTeacherVerification()" class="w-full text-left px-4 py-2.5 rounded-2xl text-stone-500 hover:bg-stone-100 text-sm font-bold">👨‍🏫 教師後台</button>
+    </div>
+  </aside>
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-black/40 z-30 lg:hidden" onclick="toggleMobileMenu()"></div>
+
+  <main id="main-content" class="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-6 lg:py-10 max-w-7xl mx-auto w-full"></main>
+</div>
+
+<!-- 離開確認 -->
+<div id="leave-modal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+  <div class="bg-white rounded-[28px] p-7 max-w-sm w-full shadow-xl">
+    <div class="text-lg font-black text-stone-800 mb-2">還沒寫完喔！</div>
+    <p class="text-stone-600 text-sm mb-6">現在離開，這一回的作答不會記錄成績。確定要離開嗎？</p>
+    <div class="flex gap-3">
+      <button onclick="closeLeaveModal()" class="flex-1 py-3 rounded-2xl bg-stone-100 font-bold text-stone-700">繼續作答</button>
+      <button onclick="confirmLeave()" class="flex-1 py-3 rounded-2xl bg-rose-500 font-bold text-white">離開</button>
+    </div>
+  </div>
+</div>
+
+<!-- 教師密碼 -->
+<div id="password-modal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+  <div class="bg-white rounded-[28px] p-7 max-w-sm w-full shadow-xl">
+    <div class="text-lg font-black text-stone-800 mb-4">教師後台驗證</div>
+    <input id="teacher-pw" type="password" class="w-full border-2 border-stone-200 rounded-2xl px-4 py-3 mb-2" placeholder="請輸入教師密碼" onkeydown="if(event.key==='Enter')verifyTeacherPassword()">
+    <div id="pw-error" class="hidden text-sm text-rose-600 mb-2">密碼不正確，請再試一次。</div>
+    <div class="flex gap-3 mt-3">
+      <button onclick="closePasswordModal()" class="flex-1 py-3 rounded-2xl bg-stone-100 font-bold text-stone-700">取消</button>
+      <button onclick="verifyTeacherPassword()" class="flex-1 py-3 rounded-2xl bg-amber-500 font-bold text-white">進入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 學習單設定 -->
+<div id="print-setup" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+  <div class="bg-white rounded-[28px] p-6 sm:p-7 max-w-lg w-full shadow-xl max-h-[92vh] overflow-y-auto">
+    <div class="text-lg font-black text-stone-800">🖨️ 列印紙本學習單</div>
+    <p class="text-sm text-stone-500 mb-5">選好單元與版本後按「預覽」，確認版面再列印（也可在列印視窗選「另存為 PDF」）。</p>
+
+    <div class="font-bold text-stone-700 mb-2">1. 單元（可複選）</div>
+    <div id="ps-units" class="grid grid-cols-2 gap-2 mb-5"></div>
+
+    <div class="font-bold text-stone-700 mb-2">2. 版本</div>
+    <div class="space-y-2 mb-5" id="ps-versions">
+      <label class="flex gap-3 p-3 rounded-2xl border-2 border-stone-200 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+        <input type="radio" name="ps-ver" value="A" class="mt-1" checked>
+        <span><b>A 版｜挑戰</b><span class="block text-xs text-stone-500">只有題目，沒有提示，作答空間最大。</span></span>
+      </label>
+      <label class="flex gap-3 p-3 rounded-2xl border-2 border-stone-200 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+        <input type="radio" name="ps-ver" value="B" class="mt-1">
+        <span><b>B 版｜引導</b><span class="block text-xs text-stone-500">每題附「第一步」提示，幫忙起頭。</span></span>
+      </label>
+      <label class="flex gap-3 p-3 rounded-2xl border-2 border-stone-200 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+        <input type="radio" name="ps-ver" value="C" class="mt-1">
+        <span><b>C 版｜鷹架</b><span class="block text-xs text-stone-500">每題附「第一步＋第二步」提示，答案幾乎呼之欲出，只差最後一步。</span></span>
+      </label>
+    </div>
+
+    <div class="font-bold text-stone-700 mb-2">3. 其他設定</div>
+    <div class="space-y-2 mb-6 text-sm text-stone-700">
+      <label class="flex items-center gap-2"><input type="checkbox" id="ps-adv" checked> 包含 ★進階題（段考題型）</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="ps-hot"> 只印 🔥段考常考題（依必考題型總複習）</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="ps-opts"> 附選項（改成選擇題形式）</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="ps-key"> 最後附解答頁（教師用）</label>
+    </div>
+    <div id="ps-error" class="hidden text-sm text-rose-600 mb-3">請至少選一個單元。</div>
+    <div class="flex gap-3">
+      <button onclick="closePrintSetup()" class="flex-1 py-3 rounded-2xl bg-stone-100 font-bold text-stone-700">取消</button>
+      <button onclick="buildWorksheet()" class="flex-1 py-3 rounded-2xl bg-amber-500 font-bold text-white">預覽學習單</button>
+    </div>
+  </div>
+</div>
+
+<!-- 學習單預覽 -->
+<div id="print-overlay" class="hidden">
+  <div class="no-print sticky top-0 z-10 bg-stone-900 text-white px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+    <div class="font-bold" id="print-summary">學習單預覽</div>
+    <div class="flex gap-2">
+      <button onclick="closeWorksheet()" class="px-4 py-2 rounded-xl bg-stone-700 font-bold">← 返回</button>
+      <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-amber-500 font-bold">🖨️ 列印</button>
+    </div>
+  </div>
+  <div id="print-root" class="pb-10"></div>
+</div>
+
+<script>
+// ===== 題庫：九年級 3-1 ~ 3-2（對齊基礎講義 B5 p103～145：概念、例題、牛刀小試；🔥 依第三次段考 A、B 卷題型標註；最後一單元為歷屆會考考古題） =====
+// 格式：q 題目、o 選項（第一個是正確答案，網站會自動打亂）、h 三層提示；fig 圖形（geo 幾何圖、tab 表格）、lv: 2 ★進階、hot: 1 🔥段考常考
+const R = String.raw;
+// ----- 三心圖形小工具（geo 圖：外接圓圓心放原點、內切圓圓心放原點） -----
+const G9 = (() => {
+  const rad = d => d * Math.PI / 180, mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const near = (pts, ang) => (ang || []).map(([v, t, k]) => { const P = pts[v], c = [0, 0], o = Object.values(pts); o.forEach(p => { c[0] += p[0] / o.length; c[1] += p[1] / o.length; }); const dx = c[0] - P[0], dy = c[1] - P[1], l = Math.hypot(dx, dy); const s = (k || 0.3) * l / Math.max(l, 1e-9) * Math.min(1.2, l) ; return [P[0] + dx / l * s, P[1] + dy / l * s, t]; });
+  const tri = (B, C, a = 6) => { const tb = Math.tan(rad(B)), tc = Math.tan(rad(C)), x = a * tc / (tb + tc); return { A: [x, x * tb], B: [0, 0], C: [a, 0] }; };
+  // 外心圖：三頂點在半徑 1 的圓上（給角度），O 在原點
+  const O = (dA, dB, dC, o = {}) => { const pts = { A: [Math.cos(rad(dA)), Math.sin(rad(dA))], B: [Math.cos(rad(dB)), Math.sin(rad(dB))], C: [Math.cos(rad(dC)), Math.sin(rad(dC))], O: [0, 0] };
+    return { t: "geo", pts, circle: 1, seg: ["AB", "BC", "CA"].concat(o.seg || []), ra: o.ra || [], sl: o.sl || [], txt: near(pts, o.ang) }; };
+  // 直角三角形外心圖（∠B＝90°，給兩股）
+  const Ort = (ab, bc, o = {}) => { const R = Math.hypot(ab, bc) / 2, k = 1 / R; const pts = { A: [-bc / 2 * k, ab / 2 * k], B: [-bc / 2 * k, -ab / 2 * k], C: [bc / 2 * k, -ab / 2 * k], O: [0, 0] };
+    return { t: "geo", pts, circle: 1, seg: ["AB", "BC", "CA"].concat(o.seg || []), ra: [["A", "B", "C"]], sl: o.sl || [], txt: [] }; };
+  // 內心圖：給三頂點，I 移到原點並畫內切圓
+  const I = (T, o = {}) => { const { A, B, C } = T, a = Math.hypot(B[0] - C[0], B[1] - C[1]), b = Math.hypot(A[0] - C[0], A[1] - C[1]), c = Math.hypot(A[0] - B[0], A[1] - B[1]);
+    const Ip = [(a * A[0] + b * B[0] + c * C[0]) / (a + b + c), (a * A[1] + b * B[1] + c * C[1]) / (a + b + c)], s = (a + b + c) / 2;
+    const area = Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1])) / 2, r = area / s, k = 1 / r * 0.55;
+    const sh = p => [(p[0] - Ip[0]) * k, (p[1] - Ip[1]) * k], pts = { A: sh(A), B: sh(B), C: sh(C), I: [0, 0] };
+    if (o.D) pts.D = sh([Ip[0], 0]);
+    return { t: "geo", pts, circle: 0.55, seg: ["AB", "BC", "CA"].concat(o.seg || []), ra: o.ra || [], sl: o.sl || [], txt: near(pts, o.ang) }; };
+  // 重心圖：三中線 AD、BE、CF 交於 G
+  const G = (T, o = {}) => { const { A, B, C } = T, pts = { A, B, C, D: mid(B, C), E: mid(A, C), F: mid(A, B) };
+    pts.G = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
+    if (o.only) o.only.forEach(n => delete pts[n]);
+    const seg = ["AB", "BC", "CA"].concat(o.med || ["AD", "BE", "CF"]);
+    return { t: "geo", pts, seg, ra: o.ra || [], sl: o.sl || [], txt: near(pts, o.ang) }; };
+  return { O, Ort, I, G, tri };
+})();
+const G9_T1 = { A: [1.4, 4], B: [0, 0], C: [6, 0] };
+const G9_TAB = { t: "tab", wide: 1, rows: [["", "外心 O", "內心 I", "重心 G"], ["是哪三條線的交點", "①", "三內角平分線", "三中線"], ["到哪裡等距離", "三頂點", "②", "（不是等距）"], ["重要性質", "OA＝OB＝OC＝外接圓半徑", "到三邊距離＝內切圓半徑 r", "③"], ["鈍角三角形中的位置", "④", "內部", "內部"], ["直角三角形中的位置", "⑤", "內部", "內部"]] };
+const G9_TABA = { t: "tab", wide: 1, rows: [["角度公式", "外心 O（銳角△）", "外心 O（鈍角△）", "內心 I"], ["∠BOC 或 ∠BIC", "⑥", "360°－2∠A", "⑦"]] };
+
+const RAW_MODULES = [
+ {
+  id: 1, title: "3-1 推理證明", subtitle: "已知與求證、證明的理由、全等性質（SSS、SAS、ASA、AAS、RHS）、奇數與偶數的代數證明",
+  practice: [
+    { q: R`「若 $\triangle ABC$ 是等腰三角形，則它的兩個底角相等。」這個敘述中，「已知」是什麼？`,
+      o: [R`$\triangle ABC$ 是等腰三角形`, R`兩個底角相等`, R`等腰三角形的定義`, R`$\angle B+\angle C=180^\circ$`],
+      h: [R`<b>「若……，則……」</b>：「若」後面是已知（題目給的條件），「則」後面是求證（要證明的結論）。`, R`「若」後面接的是「$\triangle ABC$ 是等腰三角形」。`, R`已知：$\triangle ABC$ 是等腰三角形；求證：兩底角相等。`] },
+    { q: R`$\overline{AD}$ 和 $\overline{BC}$ 相交於 $O$ 點，形成 $\triangle OAB$ 和 $\triangle OCD$。要證明 $\angle A+\angle B=\angle C+\angle D$，證明中寫「$\angle AOB=\angle COD$」，理由是什麼？`,
+      fig: { t: "geo", pts: { A: [0, 2], B: [0.4, -1.6], O: [1.795, 0.325], C: [3.3, 2.4], D: [3, -0.8] }, seg: ["AD", "BC", "AB", "CD"] },
+      o: [R`對頂角相等`, R`同位角相等`, R`內錯角相等`, R`三角形內角和 $180^\circ$`],
+      h: [R`<b>證明每一步都要寫理由</b>：先看 $\angle AOB$ 和 $\angle COD$ 是什麼關係的角。`, R`兩條線段交叉形成的「相對」兩個角，稱為對頂角。`, R`理由是「對頂角相等」；之後再用三角形內角和，兩邊同減 $\angle AOB$ 就得證。`] },
+    { q: R`已知 $\overline{AB}\parallel\overline{DE}$、$\overline{BC}\parallel\overline{EF}$，要證明 $\angle B=\angle E$，主要用到哪一個性質？`,
+      o: [R`兩平行線的同位角相等`, R`對頂角相等`, R`三角形的外角等於兩內對角和`, R`等腰三角形兩底角相等`],
+      h: [R`<b>有平行線</b>，就想到同位角、內錯角、同側內角。`, R`延長線段後，$\angle B$ 和 $\angle E$ 會分別和中間那個角形成同位角。`, R`利用「兩平行線的同位角相等」兩次，就得到 $\angle B=\angle E$。`] },
+    { q: R`如圖，$\overline{AB}=\overline{DC}$、$\overline{AC}=\overline{DB}$，則 $\triangle ABC\cong\triangle DCB$ 是根據哪一個全等性質？`, hot: 1,
+      fig: { t: "geo", pts: { A: [0.6, 2], D: [3.4, 2], B: [0, 0], C: [4, 0] }, seg: ["AB", "BC", "CA", "DC", "DB"] },
+      o: [R`$SSS$`, R`$SAS$`, R`$AAS$`, R`$SSA$`],
+      h: [R`<b>找三組對應的邊或角</b>：題目給了兩組邊，再看看有沒有「共用」的邊。`, R`$\overline{AB}=\overline{DC}$、$\overline{AC}=\overline{DB}$，而 $\overline{BC}$ 是兩個三角形共用的邊。`, R`三邊對應相等，根據 $SSS$ 全等。（$SSA$ 不是全等性質）`] },
+    { q: R`等腰 $\triangle ABC$ 中，$\overline{AB}=\overline{AC}$，$D$ 是 $\overline{BC}$ 的中點。要證明 $\overline{AD}$ 平分 $\angle BAC$，先證 $\triangle ABD\cong\triangle ACD$，根據的是？`,
+      o: [R`$SSS$`, R`$RHS$`, R`$ASA$`, R`$AAA$`],
+      h: [R`<b>列出相等的部分</b>：腰、中點、共用邊。`, R`$\overline{AB}=\overline{AC}$（已知）、$\overline{BD}=\overline{CD}$（中點）、$\overline{AD}=\overline{AD}$（共用）。`, R`三邊相等，根據 $SSS$；全等後對應角 $\angle BAD=\angle CAD$。`] },
+    { q: R`四邊形 $ABCD$ 中，$\angle A=\angle C=90^\circ$，$\overline{AB}=\overline{CB}$，連接 $\overline{BD}$。則 $\triangle ABD\cong\triangle CBD$ 是根據哪一個性質？`, hot: 1,
+      fig: { t: "geo", pts: { A: [-1.2, 2.4], B: [0, 3], C: [1.2, 2.4], D: [0, 0] }, seg: ["AB", "BC", "CD", "DA", "BD"], ra: [["B", "A", "D"], ["B", "C", "D"]] },
+      o: [R`$RHS$`, R`$SAS$`, R`$ASA$`, R`$AAA$`],
+      h: [R`<b>兩個都是直角三角形</b>，斜邊就是直角對面的邊。`, R`斜邊 $\overline{BD}$ 共用，一股 $\overline{AB}=\overline{CB}$。`, R`直角、斜邊、一股相等，根據 $RHS$。（$AAA$ 只能得到相似，不是全等）`] },
+    { q: R`$\triangle ABC$ 中，$M$ 是 $\overline{BC}$ 的中點，$\overline{BD}\perp\overline{AM}$、$\overline{CE}\perp\overline{AM}$（$D$、$E$ 在 $\overline{AM}$ 所在直線上）。證明 $\triangle BMD\cong\triangle CME$ 是根據哪一個性質？`, hot: 1,
+      fig: { t: "geo", pts: { A: [0.3, 2.8], B: [0, 0], C: [4, 0], M: [2, 0], D: [1.461, 0.887], E: [2.539, -0.887] }, seg: ["AB", "AC", "BC", "AE", "BD", "CE"], ra: [["B", "D", "M"], ["C", "E", "M"]] },
+      o: [R`$AAS$`, R`$SSS$`, R`$SAS$`, R`$RHS$`],
+      h: [R`<b>找出兩組角、一組邊</b>：直角、對頂角、中點。`, R`$\angle BDM=\angle CEM=90^\circ$、$\angle BMD=\angle CME$（對頂角）、$\overline{BM}=\overline{CM}$（中點）。`, R`兩角和其中一角的對邊相等，根據 $AAS$；所以 $\overline{BD}=\overline{CE}$。`] },
+    { q: R`四邊形 $ABCD$ 和 $CEFG$ 都是正方形，且 $E$ 在 $\overline{CD}$ 上、$G$ 在 $\overline{BC}$ 的延長線上。要證明 $\overline{BE}=\overline{DG}$，先證 $\triangle BCE\cong\triangle DCG$，根據的是？`,
+      o: [R`$SAS$`, R`$SSS$`, R`$ASA$`, R`$RHS$`],
+      h: [R`<b>正方形四邊相等、四個角都是直角</b>。`, R`$\overline{BC}=\overline{DC}$、$\angle BCE=\angle DCG=90^\circ$、$\overline{CE}=\overline{CG}$。`, R`兩邊夾一角，根據 $SAS$；全等後對應邊 $\overline{BE}=\overline{DG}$。`] },
+    { q: R`任意兩個奇數相加，和一定是什麼數？`, hot: 1,
+      o: [R`偶數`, R`奇數`, R`可能是奇數也可能是偶數`, R`質數`],
+      h: [R`<b>用代數表示奇數</b>：設兩個奇數為 $2m+1$、$2n+1$（$m$、$n$ 為整數）。`, R`$(2m+1)+(2n+1)=2m+2n+2=2(m+n+1)$。`, R`可以寫成 $2\times$ 整數，所以一定是偶數。`] },
+    { q: R`已知 $a$ 是整數，下列哪一個式子所代表的數「一定是奇數」？`, hot: 1,
+      o: [R`$2a+1$`, R`$a+2$`, R`$2a+2$`, R`$2(2a-1)$`],
+      h: [R`<b>偶數</b>可寫成 $2\times$ 整數；<b>奇數</b>可寫成 $2\times$ 整數 $+1$。`, R`$2a+2=2(a+1)$、$2(2a-1)$ 都是偶數；$a+2$ 要看 $a$，可能奇也可能偶。`, R`$2a+1$ 一定是奇數。`] },
+    { q: R`已知 $a$、$b$ 兩整數的和為偶數，$b$、$c$ 兩整數的乘積為奇數。若 $c$ 為奇數，則下列敘述何者正確？`, hot: 1, lv: 2,
+      o: [R`$a$、$b$ 都是奇數`, R`$a$、$b$ 都是偶數`, R`$a$ 為偶數、$b$ 為奇數`, R`$a$ 為奇數、$b$ 為偶數`],
+      h: [R`<b>乘積是奇數</b>：兩個數都必須是奇數（只要有一個偶數，乘積就是偶數）。`, R`$bc$ 是奇數，所以 $b$ 是奇數；$a+b$ 是偶數，奇 $+$ ？$=$ 偶。`, R`奇 $+$ 奇 $=$ 偶，所以 $a$ 也是奇數：$a$、$b$ 都是奇數。`] },
+    { q: R`要證明「若 $a$ 為奇數，則 $a^2+a$ 為偶數」，下列哪一個說法是正確的證明？`, hot: 1,
+      o: [R`$a^2+a=a(a+1)$，$a$ 是奇數時 $a+1$ 是偶數，所以乘積是偶數`, R`代 $a=1$，$1+1=2$ 是偶數，所以得證`, R`$a^2$ 是奇數、$a$ 是奇數，奇 $+$ 奇 $=$ 奇`, R`$a^2+a=2a$，所以是偶數`],
+      h: [R`<b>舉例不是證明</b>：證明要對「所有」奇數都成立。`, R`提公因式：$a^2+a=a(a+1)$；$a$ 和 $a+1$ 是連續整數，一奇一偶。`, R`奇數 $\times$ 偶數 $=$ 偶數，所以 $a^2+a$ 是偶數。（奇 $+$ 奇其實是偶；$a^2+a\neq2a$）`] },
+    { q: R`已知 $a$、$b$ 是正數且 $a\gt b$，證明 $a^2\gt b^2$：「$a^2-b^2=(a+b)(a-b)\gt0$」。這一步成立的理由是？`,
+      o: [R`$a+b\gt0$ 且 $a-b\gt0$，正數乘正數是正數`, R`$a+b\lt0$ 且 $a-b\lt0$`, R`因為 $a^2$ 一定大於 $a$`, R`因為 $a$、$b$ 都是整數`],
+      h: [R`<b>比大小</b>：相減的結果 $\gt0$，就代表前面比較大。`, R`$a$、$b$ 都是正數，所以 $a+b\gt0$；$a\gt b$，所以 $a-b\gt0$。`, R`正 $\times$ 正 $=$ 正，所以 $a^2-b^2\gt0$，$a^2\gt b^2$。`] },
+    { q: R`下列哪一個可以「證明」任意兩個偶數的和是偶數？`,
+      o: [R`設兩偶數為 $2m$、$2n$，和為 $2(m+n)$，是偶數`, R`$2+4=6$ 是偶數`, R`舉了三組例子都對，所以一定對`, R`偶數加偶數看起來都是偶數`],
+      h: [R`<b>證明要用代數</b>：用文字代表「任意」的數。`, R`任意偶數都可以寫成 $2\times$ 整數。`, R`$2m+2n=2(m+n)$，$m+n$ 是整數，所以和是偶數。舉再多例子都只是驗證。`] }
+  ]
+ },
+ {
+  id: 2, title: "3-2 外心", subtitle: "中垂線、三邊中垂線的交點、外接圓、外心位置、直角三角形外接圓半徑、∠BOC 與 ∠A",
+  practice: [
+    { q: R`三角形的「外心」是哪三條線的交點？`, hot: 1,
+      o: [R`三邊的中垂線`, R`三條中線`, R`三個內角的角平分線`, R`三條高`],
+      h: [R`<b>外心</b>是外接圓的圓心，要到三個頂點等距離。`, R`到兩點等距離的點，都在這兩點連線的「中垂線」上。`, R`外心是三邊中垂線的交點。`] },
+    { q: R`$O$ 點在 $\overline{AB}$ 的中垂線上，若 $\overline{OA}=5$，則 $\overline{OB}$ 等於多少？`,
+      o: [R`$5$`, R`$10$`, R`$2.5$`, R`無法確定`],
+      h: [R`<b>中垂線性質</b>：中垂線上任一點到線段兩端點的距離相等。`, R`$O$ 在 $\overline{AB}$ 的中垂線上，所以 $\overline{OA}=\overline{OB}$。`, R`$\overline{OB}=5$。`] },
+    { q: R`三角形的外心到哪裡的距離相等？`,
+      o: [R`三個頂點`, R`三個邊`, R`三邊的中點`, R`三條中線`],
+      h: [R`<b>外接圓</b>：三角形三個頂點都在圓上。`, R`$\overline{OA}$、$\overline{OB}$、$\overline{OC}$ 都是外接圓的半徑。`, R`外心到三頂點等距離。（到三邊等距的是內心）`] },
+    { q: R`下列哪一種三角形，外心在三角形的「外部」？`,
+      o: [R`鈍角三角形`, R`銳角三角形`, R`直角三角形`, R`正三角形`],
+      h: [R`<b>外心位置</b>：銳角△在內部、直角△在斜邊中點、鈍角△在外部。`, R`鈍角那一邊太「撐開」，三邊中垂線會交在三角形外面。`, R`鈍角三角形的外心在外部。`] },
+    { q: R`直角三角形的外心在哪裡？`, hot: 1,
+      o: [R`斜邊的中點`, R`直角頂點`, R`三角形內部`, R`三角形外部`],
+      h: [R`<b>直角△的外接圓</b>：斜邊就是外接圓的直徑。`, R`直徑的中點就是圓心。`, R`外心在斜邊中點，外接圓半徑 $=$ 斜邊 $\div2$。`] },
+    { q: R`如圖，直角 $\triangle ABC$ 中，$\angle B=90^\circ$，$\overline{AB}=6$、$\overline{BC}=8$，$O$ 為外心，則外接圓半徑是多少？`, hot: 1,
+      fig: G9.Ort(6, 8, { sl: [["AB", "6"], ["BC", "8"]] }),
+      o: [R`$5$`, R`$10$`, R`$7$`, R`$4.8$`],
+      h: [R`<b>直角△外心在斜邊中點</b>，外接圓半徑 $=$ 斜邊的一半。`, R`斜邊 $\overline{AC}=\sqrt{6^2+8^2}=10$。`, R`外接圓半徑 $=10\div2=5$。`] },
+    { q: R`直角 $\triangle ABC$ 中，$\angle B=90^\circ$，$\overline{AB}=5$、$\overline{BC}=12$，則外接圓半徑是多少？`,
+      o: [R`$\dfrac{13}{2}$`, R`$13$`, R`$6$`, R`$\dfrac{17}{2}$`],
+      h: [R`<b>先求斜邊</b>：畢氏定理。`, R`$\overline{AC}=\sqrt{25+144}=13$。`, R`外接圓半徑 $=\dfrac{13}{2}$。`] },
+    { q: R`直角 $\triangle ABC$ 中，$O$ 為外心，若 $\overline{OA}+\overline{OB}+\overline{OC}=24$，則外接圓的直徑是多少？`,
+      o: [R`$16$`, R`$8$`, R`$24$`, R`$12$`],
+      h: [R`<b>外心到三頂點等距</b>：$\overline{OA}=\overline{OB}=\overline{OC}=$ 半徑。`, R`$3\times$ 半徑 $=24$，半徑 $=8$。`, R`直徑 $=2\times8=16$。`] },
+    { q: R`如圖，$O$ 點是銳角 $\triangle ABC$ 的外心，若 $\angle A=66^\circ$，則 $\angle BOC$ 是多少度？`, hot: 1,
+      fig: G9.O(90, 204, 336, { seg: ["OB", "OC"], ang: [["A", "66°", 0.45]] }),
+      o: [R`$132^\circ$`, R`$123^\circ$`, R`$114^\circ$`, R`$33^\circ$`],
+      h: [R`<b>畫出外接圓</b>：$\angle A$ 是圓周角，$\angle BOC$ 是圓心角，對同一段弧 $\overset{\frown}{BC}$。`, R`銳角△：$\angle BOC=2\angle A$。`, R`$2\times66^\circ=132^\circ$。（$123^\circ$ 是內心的公式 $90^\circ+\frac{1}{2}\angle A$）`] },
+    { q: R`$O$ 點是銳角 $\triangle ABC$ 的外心，若 $\angle BOC=100^\circ$，則 $\angle BAC$ 是多少度？`,
+      o: [R`$50^\circ$`, R`$200^\circ$`, R`$130^\circ$`, R`$80^\circ$`],
+      h: [R`<b>銳角△</b>：$\angle BOC=2\angle A$，反過來 $\angle A=\frac{1}{2}\angle BOC$。`, R`$\angle A=100^\circ\div2$。`, R`$\angle BAC=50^\circ$。`] },
+    { q: R`如圖，$O$ 點是鈍角 $\triangle ABC$ 的外心，若 $\angle A=110^\circ$，則 $\angle BOC$ 是多少度？`,
+      fig: G9.O(90, 160, 20, { seg: ["OB", "OC"], ang: [["A", "110°", 0.32]] }),
+      o: [R`$140^\circ$`, R`$220^\circ$`, R`$145^\circ$`, R`$70^\circ$`],
+      h: [R`<b>鈍角△</b>：$\angle A$ 對的弧 $\overset{\frown}{BDC}$（不含 $A$）是 $2\times110^\circ=220^\circ$。`, R`$\angle BOC$ 是另一段弧 $\overset{\frown}{BAC}$：$360^\circ-220^\circ$。`, R`$\angle BOC=360^\circ-2\angle A=140^\circ$。`] },
+    { q: R`$O$ 是鈍角 $\triangle ABC$ 的外心，若 $\angle A=150^\circ$，則 $\angle BOC$ 是多少度？`,
+      o: [R`$60^\circ$`, R`$300^\circ$`, R`$165^\circ$`, R`$75^\circ$`],
+      h: [R`<b>鈍角△</b>：$\angle BOC=360^\circ-2\angle A$。`, R`$360^\circ-2\times150^\circ$。`, R`$=60^\circ$。`] },
+    { q: R`在銳角 $\triangle ABC$ 中，$O$ 為外心，若 $\angle BAC=58^\circ$、$\angle ABC=66^\circ$，則 $\angle AOB$ 是多少度？`, hot: 1,
+      o: [R`$112^\circ$`, R`$116^\circ$`, R`$132^\circ$`, R`$56^\circ$`],
+      h: [R`<b>$\angle AOB$ 對的是 $\angle C$</b>：$\angle AOB=2\angle C$。`, R`$\angle C=180^\circ-58^\circ-66^\circ=56^\circ$。`, R`$\angle AOB=2\times56^\circ=112^\circ$。`] },
+    { q: R`如圖，$O$ 點是銳角 $\triangle ABC$ 的外心，$\overline{AB}=\overline{AC}=5$、$\overline{BC}=6$，則外接圓半徑是多少？`,
+      fig: { t: "geo", pts: { A: [0, 4], B: [-3, 0], C: [3, 0], D: [0, 0], O: [0, 0.875] }, seg: ["AB", "BC", "CA", "AD", "OB"], ra: [["A", "D", "C"]], sl: [["AB", "5"], ["BD", "3"]] },
+      o: [R`$\dfrac{25}{8}$`, R`$4$`, R`$\dfrac{5}{2}$`, R`$3$`],
+      h: [R`<b>等腰△的外心在底邊的高上</b>：先求高 $\overline{AD}=\sqrt{5^2-3^2}=4$。`, R`設半徑 $x$，$\overline{OB}=x$、$\overline{OD}=4-x$，$x^2=3^2+(4-x)^2$。`, R`$x^2=9+16-8x+x^2$，$8x=25$，$x=\dfrac{25}{8}$。`] },
+    { q: R`如圖，$O$ 點為鈍角 $\triangle ABC$ 的外心，若 $\overline{AB}=\overline{AC}=13$、$\overline{BC}=24$，則外接圓半徑是多少？`, hot: 1, lv: 2,
+      fig: { t: "geo", pts: { A: [0, 5], B: [-12, 0], C: [12, 0], M: [0, 0], O: [0, -11.9] }, seg: ["AB", "BC", "CA", "AO", "OB"], ra: [["A", "M", "C"]] },
+      o: [R`$\dfrac{169}{10}$`, R`$13$`, R`$12$`, R`$\dfrac{119}{10}$`],
+      h: [R`<b>鈍角等腰△</b>：外心在底邊另一側的高的延長線上。高 $\overline{AM}=\sqrt{13^2-12^2}=5$。`, R`設半徑 $x$，$\overline{OA}=\overline{OB}=x$，$\overline{OM}=x-5$：$x^2=12^2+(x-5)^2$。`, R`$x^2=144+x^2-10x+25$，$10x=169$，$x=\dfrac{169}{10}$。`] },
+    { q: R`飲料店要在鎮上開店，店面到三所學校的距離必須相等，以方便外送。店面應該設在三所學校所連成三角形的哪一點？`, hot: 1,
+      o: [R`外心`, R`內心`, R`重心`, R`三角形任一邊的中點`],
+      h: [R`<b>到三個「點」等距離</b>，就是到三角形三個頂點等距離。`, R`到三頂點等距的是外接圓的圓心。`, R`應設在外心。（到三條「路（邊）」等距的才是內心）`] }
+  ]
+ },
+ {
+  id: 3, title: "3-2 內心", subtitle: "角平分線性質、三內角平分線的交點、內切圓、∠BIC、面積＝½×周長×r、面積比、直角三角形內切圓半徑",
+  practice: [
+    { q: R`三角形的「內心」是哪三條線的交點？`,
+      o: [R`三個內角的角平分線`, R`三邊的中垂線`, R`三條中線`, R`三條高`],
+      h: [R`<b>內心</b>是內切圓的圓心，要到三邊等距離。`, R`到一個角兩邊等距離的點，都在這個角的角平分線上。`, R`內心是三內角平分線的交點。`] },
+    { q: R`三角形的內心到哪裡的距離相等？`, hot: 1,
+      o: [R`三個邊`, R`三個頂點`, R`三邊的中點`, R`外心`],
+      h: [R`<b>內切圓</b>：三邊都和圓相切，切點到圓心都是半徑。`, R`$\overline{ID}=\overline{IE}=\overline{IF}=r$，而且都和邊垂直。`, R`內心到三邊等距離。（到三頂點等距是外心）`] },
+    { q: R`$P$ 點在 $\angle A$ 的角平分線上，$\overline{PB}\perp\overline{AB}$、$\overline{PC}\perp\overline{AC}$。若 $\overline{PB}=4$，則 $\overline{PC}$ 是多少？`,
+      fig: { t: "geo", pts: { A: [0, 0], B: [2.93, 1.691], P: [3.545, 0.625], C: [3.331, -0.587] }, seg: ["AB", "AC", "AP", "PB", "PC"], ra: [["A", "B", "P"], ["A", "C", "P"]], sl: [["PB", "4"]] },
+      o: [R`$4$`, R`$8$`, R`$2$`, R`無法確定`],
+      h: [R`<b>角平分線性質</b>：角平分線上任一點到這個角的兩邊等距離。`, R`$\overline{PB}$、$\overline{PC}$ 都是 $P$ 到兩邊的距離。`, R`$\overline{PC}=\overline{PB}=4$。`] },
+    { q: R`三角形公園要建一座涼亭，讓它到三條邊界道路的距離都相等，涼亭要蓋在哪裡？`,
+      o: [R`內心`, R`外心`, R`重心`, R`最長邊的中點`],
+      h: [R`<b>到三條「邊」等距離</b>。`, R`到三邊等距的點是內切圓的圓心。`, R`涼亭蓋在內心。`] },
+    { q: R`如圖，$I$ 為 $\triangle ABC$ 的內心，若 $\angle A=70^\circ$，則 $\angle BIC$ 是多少度？`, hot: 1,
+      fig: G9.I(G9.tri(60, 50), { seg: ["BI", "CI"], ang: [["A", "70°", 0.28]] }),
+      o: [R`$125^\circ$`, R`$140^\circ$`, R`$110^\circ$`, R`$145^\circ$`],
+      h: [R`<b>內心在角平分線上</b>：$\angle IBC=\frac{1}{2}\angle B$、$\angle ICB=\frac{1}{2}\angle C$。`, R`$\angle B+\angle C=110^\circ$，一半是 $55^\circ$，$\angle BIC=180^\circ-55^\circ$。`, R`$\angle BIC=90^\circ+\frac{1}{2}\angle A=125^\circ$。（$140^\circ$ 是外心的 $2\angle A$）`] },
+    { q: R`在 $\triangle ABC$ 中，$I$ 點為內心，若 $\angle A=80^\circ$，則 $\angle BIC$ 是多少度？`, hot: 1,
+      o: [R`$130^\circ$`, R`$160^\circ$`, R`$120^\circ$`, R`$100^\circ$`],
+      h: [R`<b>內心角度公式</b>：$\angle BIC=90^\circ+\frac{1}{2}\angle A$。`, R`$90^\circ+40^\circ$。`, R`$\angle BIC=130^\circ$。`] },
+    { q: R`$I$ 為 $\triangle ABC$ 的內心，若 $\angle BIC=140^\circ$，則 $\angle A$ 是多少度？`,
+      o: [R`$100^\circ$`, R`$70^\circ$`, R`$50^\circ$`, R`$40^\circ$`],
+      h: [R`<b>反過來用</b>：$90^\circ+\frac{1}{2}\angle A=140^\circ$。`, R`$\frac{1}{2}\angle A=50^\circ$。`, R`$\angle A=100^\circ$。`] },
+    { q: R`$I$ 點為 $\triangle ABC$ 的內心，已知 $\angle AIC=110^\circ$，則 $\angle B$ 是多少度？`, hot: 1,
+      o: [R`$40^\circ$`, R`$55^\circ$`, R`$20^\circ$`, R`$70^\circ$`],
+      h: [R`<b>$\angle AIC$ 對的是 $\angle B$</b>：$\angle AIC=90^\circ+\frac{1}{2}\angle B$。`, R`$90^\circ+\frac{1}{2}\angle B=110^\circ$，$\frac{1}{2}\angle B=20^\circ$。`, R`$\angle B=40^\circ$。`] },
+    { q: R`如圖，$\triangle ABC$ 的周長為 $40$，內切圓半徑為 $2$，則 $\triangle ABC$ 的面積為何？`, hot: 1,
+      fig: G9.I(G9_T1, { seg: ["AI", "BI", "CI"] }),
+      o: [R`$40$`, R`$80$`, R`$20$`, R`$42$`],
+      h: [R`<b>連接 $\overline{IA}$、$\overline{IB}$、$\overline{IC}$</b>，把三角形切成三個高都是 $r$ 的小三角形。`, R`面積 $=\frac{1}{2}\times a\times r+\frac{1}{2}\times b\times r+\frac{1}{2}\times c\times r=\frac{1}{2}\times$ 周長 $\times r$。`, R`$\frac{1}{2}\times40\times2=40$。`] },
+    { q: R`$I$ 為 $\triangle ABC$ 的內心，$\overline{BC}=7$、$\overline{AC}=6$、$\overline{AB}=5$，則 $\triangle BIC:\triangle AIC:\triangle AIB$ 的面積比為何？`,
+      o: [R`$7:6:5$`, R`$5:6:7$`, R`$1:1:1$`, R`$6:5:7$`],
+      h: [R`<b>三個小三角形的高都是內切圓半徑 $r$</b>。`, R`高一樣，面積比 $=$ 底的比：$\overline{BC}:\overline{AC}:\overline{AB}$。`, R`$7:6:5$。`] },
+    { q: R`等腰 $\triangle ABC$ 中，$\overline{AB}=\overline{AC}=6$、$\overline{BC}=8$，$I$ 點為內心，則 $\triangle AIB:\triangle BIC:\triangle AIC$ 的面積比為何？`, hot: 1,
+      o: [R`$3:4:3$`, R`$1:2:3$`, R`$2:3:4$`, R`$3:4:5$`],
+      h: [R`<b>面積比 $=$ 對應底邊的比</b>：$\triangle AIB$ 的底是 $\overline{AB}$，以此類推。`, R`$\overline{AB}:\overline{BC}:\overline{AC}=6:8:6$。`, R`化簡為 $3:4:3$。`] },
+    { q: R`$I$ 點為 $\triangle ABC$ 的內心，$\triangle AIB$ 面積為 $13$、$\triangle BIC$ 面積為 $12$、$\triangle CIA$ 面積為 $5$，則 $\overline{AB}:\overline{BC}:\overline{CA}$ 為何？`,
+      o: [R`$13:12:5$`, R`$5:12:13$`, R`$12:5:13$`, R`無法確定`],
+      h: [R`<b>反過來想</b>：三個小三角形高都是 $r$，面積比就是底邊比。`, R`$\triangle AIB$ 底 $\overline{AB}$、$\triangle BIC$ 底 $\overline{BC}$、$\triangle CIA$ 底 $\overline{CA}$。`, R`$\overline{AB}:\overline{BC}:\overline{CA}=13:12:5$。`] },
+    { q: R`如圖，$\triangle ABC$ 中，$\angle B=90^\circ$，$\overline{AB}=5$、$\overline{BC}=12$，則內切圓半徑是多少？`, hot: 1,
+      fig: G9.I({ A: [0, 5], B: [0, 0], C: [12, 0] }, { ra: [["A", "B", "C"]], sl: [["AB", "5"], ["BC", "12"]] }),
+      o: [R`$2$`, R`$\dfrac{13}{2}$`, R`$3$`, R`$\dfrac{60}{13}$`],
+      h: [R`<b>直角△內切圓半徑</b> $r=\dfrac{\text{兩股和}-\text{斜邊}}{2}$（四邊形 $BDIF$ 是正方形）。`, R`斜邊 $=\sqrt{25+144}=13$，$r=\dfrac{5+12-13}{2}$。`, R`$r=2$。也可用面積：$30=\frac{1}{2}\times30\times r$，$r=2$。（$\dfrac{13}{2}$ 是外接圓半徑）`] },
+    { q: R`已知直角 $\triangle ABC$ 的三邊長為 $6$、$8$、$10$，它的內切圓半徑和外接圓半徑分別是多少？`, hot: 1,
+      o: [R`內切圓 $2$，外接圓 $5$`, R`內切圓 $5$，外接圓 $2$`, R`內切圓 $2$，外接圓 $10$`, R`內切圓 $4$，外接圓 $5$`],
+      h: [R`<b>直角△</b>：外接圓半徑 $=$ 斜邊 $\div2$；內切圓半徑 $=\dfrac{\text{兩股和}-\text{斜邊}}{2}$。`, R`外接圓 $=10\div2$；內切圓 $=\dfrac{6+8-10}{2}$。`, R`內切圓半徑 $2$、外接圓半徑 $5$。`] },
+    { q: R`等腰 $\triangle ABC$ 中，$\overline{AB}=\overline{AC}=13$、$\overline{BC}=10$，$I$ 點為內心，則內切圓半徑是多少？`, hot: 1, lv: 2,
+      o: [R`$\dfrac{10}{3}$`, R`$\dfrac{5}{3}$`, R`$4$`, R`$\dfrac{60}{13}$`],
+      h: [R`<b>面積 $=\frac{1}{2}\times$ 周長 $\times r$</b>：先求面積。`, R`高 $=\sqrt{13^2-5^2}=12$，面積 $=\frac{1}{2}\times10\times12=60$；周長 $=36$。`, R`$60=\frac{1}{2}\times36\times r$，$r=\dfrac{10}{3}$。`] },
+    { q: R`下列關於直角三角形的內心敘述，何者「錯誤」？`, hot: 1,
+      o: [R`內心在斜邊的中點`, R`內心是三內角平分線的交點`, R`內心到三邊的距離相等`, R`內心到三邊的距離就是內切圓的半徑`],
+      h: [R`<b>內心的位置</b>：不論哪一種三角形，內心都在三角形內部。`, R`在斜邊中點的是直角三角形的「外心」。`, R`錯誤的是「內心在斜邊的中點」。`] }
+  ]
+ },
+ {
+  id: 4, title: "3-2 重心", subtitle: "中線平分面積、三中線的交點、重心分中線 2：1、六塊面積相等、生活中的平衡點",
+  practice: [
+    { q: R`三角形的「重心」是哪三條線的交點？`, hot: 1,
+      o: [R`三條中線`, R`三邊的中垂線`, R`三個內角的角平分線`, R`三條高`],
+      h: [R`<b>中線</b>：頂點和對邊中點的連線。`, R`三角形三條中線會交於一點。`, R`重心是三中線的交點。`] },
+    { q: R`$D$ 為 $\overline{BC}$ 的中點，若 $\triangle ABC$ 的面積為 $100$，則 $\triangle ABD$ 的面積為多少？`,
+      o: [R`$50$`, R`$100$`, R`$25$`, R`$\dfrac{100}{3}$`],
+      h: [R`<b>中線把三角形分成兩個面積相等的三角形</b>。`, R`$\triangle ABD$ 和 $\triangle ACD$ 底一樣長（$\overline{BD}=\overline{CD}$）、高相同。`, R`$\triangle ABD=100\div2=50$。`] },
+    { q: R`如圖，$G$ 是 $\triangle ABC$ 的重心，$\overline{AD}$ 是中線，若 $\overline{AD}=21$，則 $\overline{AG}$ 是多少？`,
+      fig: G9.G({ A: [1.5, 4], B: [0, 0], C: [6, 0] }, { med: ["AD", "BE"], only: ["F"] }),
+      o: [R`$14$`, R`$7$`, R`$10.5$`, R`$\dfrac{63}{2}$`],
+      h: [R`<b>重心性質</b>：$\overline{AG}:\overline{GD}=2:1$，$\overline{AG}=\frac{2}{3}\overline{AD}$。`, R`$21\times\frac{2}{3}$。`, R`$\overline{AG}=14$（$\overline{GD}=7$）。`] },
+    { q: R`$G$ 是 $\triangle ABC$ 的重心，$\overline{AD}$ 是中線，若 $\overline{AG}=6$，則 $\overline{AD}$ 是多少？`,
+      o: [R`$9$`, R`$12$`, R`$4$`, R`$18$`],
+      h: [R`<b>$\overline{AG}$ 占中線的 $\frac{2}{3}$</b>，$\overline{GD}$ 占 $\frac{1}{3}$。`, R`$\overline{GD}=6\div2=3$。`, R`$\overline{AD}=6+3=9$。`] },
+    { q: R`$\triangle ABC$ 的三中線 $\overline{AD}$、$\overline{BE}$、$\overline{CF}$ 交於 $G$ 點，若 $\overline{AD}=45$、$\overline{BE}=21$、$\overline{CF}=33$，則 $\overline{AG}+\overline{BG}+\overline{CG}$ 為何？`, hot: 1,
+      fig: G9.G({ A: [1.5, 4], B: [0, 0], C: [6, 0] }),
+      o: [R`$66$`, R`$33$`, R`$99$`, R`$49.5$`],
+      h: [R`<b>每一段都是中線的 $\frac{2}{3}$</b>。`, R`$\overline{AG}+\overline{BG}+\overline{CG}=\frac{2}{3}(45+21+33)=\frac{2}{3}\times99$。`, R`$=66$。（$33$ 是 $\overline{GD}+\overline{GE}+\overline{GF}$）`] },
+    { q: R`$G$ 是 $\triangle ABC$ 的重心，三中線把 $\triangle ABC$ 分成六個小三角形。若 $\triangle GBD$ 的面積為 $2$，則 $\triangle ABC$ 的面積為多少？`,
+      fig: G9.G({ A: [1.5, 4], B: [0, 0], C: [6, 0] }),
+      o: [R`$12$`, R`$6$`, R`$4$`, R`$18$`],
+      h: [R`<b>重心與六塊積</b>：三中線把三角形分成六個面積相等的小三角形。`, R`每一塊都是 $2$，共六塊。`, R`$\triangle ABC=6\times2=12$。`] },
+    { q: R`$\triangle ABC$ 中，三中線 $\overline{AD}$、$\overline{BE}$、$\overline{CF}$ 交於 $G$ 點。若 $\triangle GBC$ 面積為 $8$，則 $\triangle AFC$ 的面積為何？`, hot: 1,
+      fig: G9.G({ A: [1.5, 4], B: [0, 0], C: [6, 0] }),
+      o: [R`$12$`, R`$8$`, R`$4$`, R`$16$`],
+      h: [R`<b>$\triangle GBC$ 是兩小塊</b>（$\triangle GBD+\triangle GCD$），每塊 $4$，全部 $24$。`, R`$\overline{CF}$ 是中線，$\triangle AFC$ 是整個三角形的一半。`, R`$\triangle AFC=24\div2=12$。`] },
+    { q: R`$G$ 是 $\triangle ABC$ 的重心，若 $\triangle AGC$ 的面積為 $6$，則 $\triangle ABC$ 的面積為多少？`,
+      o: [R`$18$`, R`$12$`, R`$36$`, R`$9$`],
+      h: [R`<b>$\triangle AGC$ 包含兩小塊</b>：$\triangle AGE+\triangle CGE$。`, R`每一小塊 $=6\div2=3$，共六塊。`, R`$\triangle ABC=6\times3=18$。`] },
+    { q: R`有一張質地均勻的三角形塑膠板，中線 $\overline{AD}$ 長 $36$ 公分。若要用一隻手指撐住塑膠板保持平衡，支撐點應設在 $\overline{AD}$ 上距離 $A$ 點多少公分處？`, hot: 1,
+      fig: G9.G({ A: [1.5, 4], B: [0, 0], C: [6, 0] }, { med: ["AD"], only: ["E", "F", "G"] }),
+      o: [R`$24$`, R`$12$`, R`$18$`, R`$36$`],
+      h: [R`<b>平衡點就是重心</b>，重心在中線上。`, R`重心到頂點的距離是中線的 $\frac{2}{3}$。`, R`$36\times\frac{2}{3}=24$ 公分。`] },
+    { q: R`貓咪把一塊均勻的三角形板子頂在頭上不會掉下來，貓頭是頂在三角形的哪一個點上？`, hot: 1,
+      o: [R`重心`, R`內心`, R`外心`, R`任一頂點`],
+      h: [R`<b>支撐一點就能平衡</b>，那一點叫做「平衡點」。`, R`均勻三角形板子的平衡點，就是三中線的交點。`, R`頂在重心上。`] },
+    { q: R`直角 $\triangle ABC$ 中，$\angle ABC=90^\circ$，$\overline{AC}=10$，$E$ 為 $\overline{AC}$ 的中點，$\overline{BE}$、$\overline{AD}$ 是中線交於 $G$。則 $\overline{BE}$ 和 $\overline{EG}$ 分別是多少？`,
+      fig: G9.G({ A: [0, 4], B: [0, 0], C: [5, 0] }, { med: ["AD", "BE"], only: ["F"], ra: [["A", "B", "C"]] }),
+      o: [R`$\overline{BE}=5$，$\overline{EG}=\dfrac{5}{3}$`, R`$\overline{BE}=10$，$\overline{EG}=\dfrac{10}{3}$`, R`$\overline{BE}=5$，$\overline{EG}=\dfrac{10}{3}$`, R`$\overline{BE}=\dfrac{10}{3}$，$\overline{EG}=\dfrac{5}{3}$`],
+      h: [R`<b>$E$ 是斜邊中點，也就是直角△的外心</b>：$\overline{BE}=\overline{AE}=\overline{CE}$。`, R`$\overline{BE}=10\div2=5$；$G$ 是重心，$\overline{EG}=\frac{1}{3}\overline{BE}$。`, R`$\overline{BE}=5$、$\overline{EG}=\dfrac{5}{3}$。`] },
+    { q: R`$\triangle ABC$ 中，$\overline{AB}=\overline{AC}=5$、$\overline{BC}=6$，$G$ 點為中線 $\overline{AD}$、$\overline{BE}$ 的交點，則 $\triangle AGE$ 面積是多少？`, hot: 1,
+      o: [R`$2$`, R`$4$`, R`$6$`, R`$3$`],
+      h: [R`<b>先算全部面積</b>：等腰△的高 $\overline{AD}=\sqrt{5^2-3^2}=4$。`, R`$\triangle ABC=\frac{1}{2}\times6\times4=12$；$G$ 是重心，六塊面積相等。`, R`$\triangle AGE$ 是其中一塊：$12\div6=2$。`] },
+    { q: R`直角 $\triangle ABC$ 中，$\angle C=90^\circ$，兩股 $\overline{AC}=7$、$\overline{BC}=24$，$G$ 為中線 $\overline{AD}$、$\overline{BE}$ 的交點，則四邊形 $CDGE$ 的面積是多少？`, hot: 1, lv: 2,
+      fig: G9.G({ A: [0, 1.75], C: [0, 0], B: [6, 0] }, { med: ["AD", "BE"], only: ["F"], ra: [["A", "C", "B"]] }),
+      o: [R`$28$`, R`$42$`, R`$14$`, R`$56$`],
+      h: [R`<b>連 $\overline{CG}$</b>，四邊形 $CDGE$ 就是六塊中的兩塊（$\triangle GCD+\triangle GCE$）。`, R`$\triangle ABC=\frac{1}{2}\times7\times24=84$，每塊 $84\div6=14$。`, R`$CDGE=2\times14=28$。`] },
+    { q: R`平行四邊形 $ABCD$ 中，兩對角線交於 $O$ 點，$M$ 為 $\overline{BC}$ 的中點，$\overline{AM}$ 與 $\overline{BD}$ 交於 $G$ 點。若 $\overline{OG}=3$，則 $\overline{BD}$ 是多少？`, lv: 2,
+      fig: { t: "geo", pts: { A: [1.5, 3], B: [0, 0], C: [5, 0], D: [6.5, 3], O: [3.25, 1.5], M: [2.5, 0], G: [2.1667, 1] }, seg: ["AB", "BC", "CD", "DA", "AC", "BD", "AM"] },
+      o: [R`$18$`, R`$9$`, R`$12$`, R`$6$`],
+      h: [R`<b>找出哪個三角形的重心</b>：在 $\triangle ABC$ 中，$\overline{BO}$（$O$ 是 $\overline{AC}$ 中點）和 $\overline{AM}$ 都是中線。`, R`$G$ 是 $\triangle ABC$ 的重心，$\overline{BG}:\overline{GO}=2:1$，$\overline{BO}=3\times3=9$。`, R`$\overline{BD}=2\times\overline{BO}=18$。`] }
+  ]
+ },
+ {
+  id: 5, title: "比較 三心大比較（判斷・表格）", subtitle: "外心、內心、重心的定義、性質、位置、角度公式並排比較；是非判斷與表格填空",
+  practice: [
+    { q: R`下表是三心的比較表，表中 ① 應填什麼？`, fig: G9_TAB,
+      o: [R`三邊中垂線`, R`三條高`, R`三內角平分線`, R`三條中線`],
+      h: [R`<b>外心</b>要到三個頂點等距離。`, R`到兩點等距的點在中垂線上。`, R`① 填「三邊中垂線」。`] },
+    { q: R`承上表，② 應填什麼？`, fig: G9_TAB,
+      o: [R`三邊`, R`三頂點`, R`三邊中點`, R`三條中線`],
+      h: [R`<b>內心</b>是角平分線的交點，角平分線上的點到角的「兩邊」等距。`, R`三條角平分線交在一起，就到三個邊都等距。`, R`② 填「三邊」。`] },
+    { q: R`承上表，③ 重心的重要性質應填什麼？`, fig: G9_TAB,
+      o: [R`重心到頂點的距離是到對邊中點距離的 $2$ 倍`, R`重心到三頂點等距離`, R`重心到三邊等距離`, R`重心到頂點的距離是到對邊中點距離的 $3$ 倍`],
+      h: [R`<b>重心分中線</b>：$\overline{AG}:\overline{GD}=2:1$。`, R`$\overline{AG}$（到頂點）是 $\overline{GD}$（到對邊中點）的幾倍？`, R`$2$ 倍，也就是 $\overline{AG}=\frac{2}{3}\overline{AD}$。重心沒有「等距」的性質。`] },
+    { q: R`承上表，④（鈍角三角形中外心的位置）應填什麼？`, fig: G9_TAB, hot: 1,
+      o: [R`三角形外部`, R`三角形內部`, R`最長邊的中點`, R`鈍角的頂點`],
+      h: [R`<b>外心位置跟著三角形種類變</b>：銳角、直角、鈍角各不同。`, R`銳角△在內部、直角△在斜邊中點。`, R`鈍角△的外心在外部。內心、重心永遠在內部。`] },
+    { q: R`承上表，⑤（直角三角形中外心的位置）應填什麼？`, fig: G9_TAB, hot: 1,
+      o: [R`斜邊中點`, R`直角頂點`, R`三角形內部`, R`三角形外部`],
+      h: [R`<b>直角△的外接圓</b>：斜邊是直徑。`, R`圓心在直徑的中點。`, R`⑤ 填「斜邊中點」。`] },
+    { q: R`下表是三心的角度公式，⑥ 應填什麼？`, fig: G9_TABA,
+      o: [R`$2\angle A$`, R`$90^\circ+\frac{1}{2}\angle A$`, R`$180^\circ-\angle A$`, R`$\frac{1}{2}\angle A$`],
+      h: [R`<b>銳角△的外心</b>：$\angle BOC$ 是圓心角，$\angle A$ 是圓周角。`, R`圓心角 $=2\times$ 圓周角。`, R`⑥ 填 $2\angle A$。`] },
+    { q: R`承上表，⑦（內心）應填什麼？`, fig: G9_TABA,
+      o: [R`$90^\circ+\frac{1}{2}\angle A$`, R`$2\angle A$`, R`$180^\circ-\frac{1}{2}\angle A$`, R`$90^\circ-\frac{1}{2}\angle A$`],
+      h: [R`<b>內心在角平分線上</b>：$\angle IBC+\angle ICB=\frac{1}{2}(\angle B+\angle C)$。`, R`$\angle BIC=180^\circ-\frac{1}{2}(180^\circ-\angle A)$。`, R`$=90^\circ+\frac{1}{2}\angle A$。`] },
+    { q: R`下列敘述何者「錯誤」？`, hot: 1,
+      o: [R`三角形的重心為三內角平分線的交點`, R`任意三角形一定都有一個外接圓`, R`銳角三角形只有一個內切圓`, R`直角三角形的外接圓圓心在斜邊的中點`],
+      h: [R`<b>一個一個檢查定義</b>。`, R`外接圓、內切圓每個三角形都恰好一個；直角△外心在斜邊中點。`, R`重心是三「中線」的交點，三內角平分線的交點是內心，所以錯誤。`] },
+    { q: R`判斷下面兩句話：<br>甲：三角形的外心必在三角形內部。<br>乙：三角形三中線將三角形面積六等分。<br>下列何者正確？`, hot: 1,
+      o: [R`甲錯，乙對`, R`甲對，乙錯`, R`甲、乙都對`, R`甲、乙都錯`],
+      h: [R`<b>甲</b>：想想鈍角三角形和直角三角形。`, R`鈍角△外心在外部、直角△在斜邊上，所以甲錯；三中線分成的六塊面積相等，乙對。`, R`甲錯、乙對。`] },
+    { q: R`判斷下面兩句話：<br>丙：三角形的內心到三頂點等距離。<br>丁：正三角形的外心、內心、重心為同一點。<br>下列何者正確？`, hot: 1,
+      o: [R`丙錯，丁對`, R`丙對，丁錯`, R`丙、丁都對`, R`丙、丁都錯`],
+      h: [R`<b>丙</b>：內心到「三邊」等距，到「三頂點」等距的是外心。`, R`正三角形的中垂線、角平分線、中線都是同一條線。`, R`丙錯、丁對。`] },
+    { q: R`下列哪一個點，不論是哪一種三角形都一定在三角形的內部？`,
+      o: [R`內心和重心`, R`只有外心`, R`外心和內心`, R`外心、內心、重心都是`],
+      h: [R`<b>外心</b>會跟著三角形種類改變位置。`, R`內切圓一定在三角形裡面；中線都在三角形裡面，交點也在裡面。`, R`內心和重心一定在內部，外心不一定。`] },
+    { q: R`等腰三角形的外心、內心、重心都落在哪裡？`,
+      o: [R`底邊上的高（對稱軸）上`, R`腰上`, R`底邊上`, R`三角形外部`],
+      h: [R`<b>等腰三角形是線對稱圖形</b>，對稱軸是頂角平分線，也是底邊的中垂線和中線。`, R`三心各自所用的線中，都有一條就是這條對稱軸。`, R`三心都在底邊上的高（對稱軸）上（不一定是同一點）。`] },
+    { q: R`下列哪一種三角形，外心、內心、重心會重合在同一點？`,
+      o: [R`正三角形`, R`等腰直角三角形`, R`鈍角三角形`, R`任意直角三角形`],
+      h: [R`<b>三條線都要重合</b>：中垂線、角平分線、中線。`, R`只有三邊都相等時，每一邊的中垂線、對角的角平分線、中線才都是同一條。`, R`正三角形三心合一。`] },
+    { q: R`正三角形的高為 $9$，則它的外接圓半徑 $R$ 和內切圓半徑 $r$ 分別是多少？`,
+      o: [R`$R=6$，$r=3$`, R`$R=3$，$r=6$`, R`$R=9$，$r=3$`, R`$R=6$，$r=4.5$`],
+      h: [R`<b>正三角形三心合一</b>：中心在高上，把高分成 $2:1$。`, R`到頂點的距離是 $R$（$\frac{2}{3}$ 高），到底邊的距離是 $r$（$\frac{1}{3}$ 高）。`, R`$R=6$、$r=3$，$R:r=2:1$。`] },
+    { q: R`甲：涼亭要到三條道路等距離；乙：水塔要到三棟房子等距離；丙：用一根手指撐住三角板。三種情況分別要找三角形的哪一心？`,
+      o: [R`甲內心、乙外心、丙重心`, R`甲外心、乙內心、丙重心`, R`甲重心、乙外心、丙內心`, R`甲內心、乙重心、丙外心`],
+      h: [R`<b>關鍵字</b>：「線（邊）」等距、「點（頂點）」等距、「平衡」。`, R`到三邊等距是內心；到三頂點等距是外心；平衡點是重心。`, R`甲內心、乙外心、丙重心。`] },
+    { q: R`小明在 $\triangle ABC$ 中用尺規作出了 $\angle A$ 和 $\angle B$ 的角平分線，兩線交於 $P$。$P$ 是 $\triangle ABC$ 的什麼？`,
+      o: [R`內心`, R`外心`, R`重心`, R`都不是，要作三條才行`],
+      h: [R`<b>三條角平分線會交於同一點</b>。`, R`所以只要作兩條，交點就是三條共同的交點。`, R`$P$ 是內心。（外心、重心也一樣只要作兩條）`] },
+    { q: R`直角 $\triangle ABC$ 中，$\angle B=90^\circ$、$\overline{AB}=6$、$\overline{BC}=8$，$O$ 為外心、$G$ 為重心，則 $\overline{OG}$ 是多少？`, lv: 2,
+      o: [R`$\dfrac{5}{3}$`, R`$\dfrac{10}{3}$`, R`$5$`, R`$2$`],
+      h: [R`<b>外心 $O$ 在斜邊 $\overline{AC}$ 的中點</b>，所以 $\overline{BO}$ 是中線，重心 $G$ 也在 $\overline{BO}$ 上。`, R`$\overline{BO}=$ 外接圓半徑 $=10\div2=5$；$\overline{OG}=\frac{1}{3}\overline{BO}$。`, R`$\overline{OG}=\dfrac{5}{3}$。`] }
+  ]
+ },
+ {
+  id: 6, title: "會考 歷屆會考考古題（三心・推理）", subtitle: "歷屆國中教育會考中和三角形三心有關的選擇題，選比較基礎、能拿分的題目",
+  practice: [
+    { q: R`【104 會考】坐標平面上有 $A(0,a)$、$B(-9,0)$、$C(10,0)$ 三點，其中 $a\gt0$。若 $\angle BAC=95^\circ$，則 $\triangle ABC$ 的外心在第幾象限？`,
+      o: [R`第四象限`, R`第一象限`, R`第二象限`, R`第三象限`],
+      h: [R`<b>先判斷三角形種類</b>：$\angle BAC=95^\circ$ 是鈍角，外心在三角形外部。`, R`外心在 $\overline{BC}$ 的中垂線 $x=\frac{-9+10}{2}=0.5$ 上；鈍角△的外心在最長邊 $\overline{BC}$ 的另一側（$A$ 在上方，外心在 $x$ 軸下方）。`, R`$x\gt0$、$y\lt0$，外心在第四象限。`] },
+    { q: R`【106 會考】$O$ 為銳角 $\triangle ABC$ 的外心，四邊形 $OCDE$ 為正方形，其中 $E$ 點在 $\triangle ABC$ 的外部。判斷下列敘述何者正確？`,
+      fig: { t: "geo", pts: { A: [-0.17, 0.98], B: [-0.87, -0.5], C: [0.87, -0.5], O: [0, 0], D: [1.37, 0.37], E: [0.5, 0.87] }, circle: 1, seg: ["AB", "BC", "CA", "OC", "CD", "DE", "EO"] },
+      o: [R`$O$ 是 $\triangle AEB$ 的外心，$O$ 不是 $\triangle AED$ 的外心`, R`$O$ 是 $\triangle AEB$ 的外心，$O$ 也是 $\triangle AED$ 的外心`, R`$O$ 不是 $\triangle AEB$ 的外心，$O$ 是 $\triangle AED$ 的外心`, R`$O$ 不是 $\triangle AEB$ 的外心，$O$ 也不是 $\triangle AED$ 的外心`],
+      h: [R`<b>外心 $=$ 到三頂點等距的點</b>：$\overline{OA}=\overline{OB}=\overline{OC}$。`, R`正方形 $\overline{OE}=\overline{OC}$，所以 $\overline{OA}=\overline{OB}=\overline{OE}$；但 $\overline{OD}$ 是正方形的對角線，比 $\overline{OC}$ 長。`, R`$O$ 是 $\triangle AEB$ 的外心；$\overline{OD}\neq\overline{OA}$，所以不是 $\triangle AED$ 的外心。`] },
+    { q: R`【107 會考】如圖，$I$ 點為 $\triangle ABC$ 的內心，$D$ 點在 $\overline{BC}$ 上，且 $\overline{ID}\perp\overline{BC}$。若 $\angle B=44^\circ$、$\angle C=56^\circ$，則 $\angle AID$ 的度數為何？`, lv: 2,
+      fig: G9.I(G9.tri(44, 56), { D: 1, seg: ["AI", "ID", "CI"], ra: [["I", "D", "C"]] }),
+      o: [R`$174^\circ$`, R`$176^\circ$`, R`$178^\circ$`, R`$180^\circ$`],
+      h: [R`<b>拆成兩個角</b>：$\angle AID=\angle AIC+\angle CID$。`, R`$\angle A=80^\circ$，$\angle AIC=90^\circ+\frac{1}{2}\angle B=112^\circ$；$\triangle IDC$ 中 $\angle ICD=28^\circ$，$\angle CID=62^\circ$。`, R`$\angle AID=112^\circ+62^\circ=174^\circ$。`] },
+    { q: R`【104 會考】$\triangle ABC$ 中，$\overline{BC}\gt\overline{AB}\gt\overline{AC}$。甲、乙兩人想在 $\overline{BC}$ 上取一點 $P$，使得 $\angle APC=2\angle ABC$：<br>（甲）作 $\overline{AB}$ 的中垂線，交 $\overline{BC}$ 於 $P$ 點<br>（乙）以 $B$ 為圓心、$\overline{AB}$ 長為半徑畫弧，交 $\overline{BC}$ 於 $P$ 點<br>對於兩人的作法，下列判斷何者正確？`, lv: 2,
+      o: [R`甲正確，乙錯誤`, R`兩人皆正確`, R`兩人皆錯誤`, R`甲錯誤，乙正確`],
+      h: [R`<b>中垂線性質</b>：$P$ 在 $\overline{AB}$ 的中垂線上，則 $\overline{PA}=\overline{PB}$。`, R`甲：$\triangle PAB$ 等腰，$\angle PAB=\angle B$，外角 $\angle APC=\angle PAB+\angle B=2\angle B$ ✓。乙：$\overline{BP}=\overline{BA}$，等腰的頂角是 $\angle B$，$\angle APC=90^\circ+\frac{1}{2}\angle B$ ✗。`, R`甲正確、乙錯誤。`] },
+    { q: R`【113 會考】$D$ 點在 $\triangle ABC$ 內部，$\triangle DAB$、$\triangle DBC$、$\triangle DCA$ 的面積分別為 $5$、$4$、$3$。若 $G$ 為 $\triangle ABC$ 的重心，判斷下列敘述何者正確？`,
+      o: [R`$\triangle GBC$ 與 $\triangle DBC$ 面積相等，且 $\overline{DG}\parallel\overline{BC}$`, R`$\triangle GBC$ 與 $\triangle DBC$ 面積相等，但 $\overline{DG}$ 不平行 $\overline{BC}$`, R`$\triangle GCA$ 與 $\triangle DCA$ 面積相等，且 $\overline{DG}\parallel\overline{AC}$`, R`$\triangle GCA$ 與 $\triangle DCA$ 面積相等，但 $\overline{DG}$ 不平行 $\overline{AC}$`],
+      h: [R`<b>重心把三角形分成三個面積相等的三角形</b>：$\triangle GAB=\triangle GBC=\triangle GCA=\frac{1}{3}\triangle ABC$。`, R`全部面積 $5+4+3=12$，每塊 $4$；$\triangle DBC=4=\triangle GBC$，$\triangle DCA=3\neq4$。`, R`$\triangle GBC$、$\triangle DBC$ 同底等面積 → 高相同 → $D$、$G$ 到 $\overline{BC}$ 等距，$\overline{DG}\parallel\overline{BC}$。`] }
+  ]
+ }
+];
+
+RAW_MODULES.forEach(m => m.practice.forEach(p => { p.o = p.o.map(t => t.replace(/\\frac/g, "\\dfrac")); }));
+
+</script>
+
+<script>
+// ================== 設定區（部署前請修改） ==================
+// 1) Firebase：把 Firebase 專案設定貼進來即可啟用雲端成績同步與教師後台（可沿用舊網站的同一組設定）。
+//    沒填的話網站仍可使用，成績只會存在該台裝置的瀏覽器裡。
+const MY_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAy2wm_OLhsfBin9Dmx598yKD3qTJVSr_c",
+  authDomain: "nine-1st-semester-exam1.firebaseapp.com",
+  projectId: "nine-1st-semester-exam1",
+  storageBucket: "nine-1st-semester-exam1.firebasestorage.app",
+  messagingSenderId: "270707443925",
+  appId: "1:270707443925:web:2d59d3d9c9ccbfbc907a5c"
+};
+// 2) 這一份網站的資料存放位置（和其他複習網站分開，避免成績混在一起）
+const appId = "math9-review-3-1to3-2";
+const COLLECTION_NAME = "student_scores";
+// 3) 教師後台密碼（請改成自己的）
+const TEACHER_PASSWORD = "520";
+// ============================================================
+
+const SITE_LABEL = "九年級數學 3-1～3-2";
+const LS_PREFIX = "m9d_";
+let db = null, fs = null, auth = null, cloudStatus = "connecting";
+
+const appData = {
+  modules: RAW_MODULES.map(m => ({
+    ...m,
+    practice: m.practice.map(p => ({ q: p.q, options: p.o.slice(), correctStr: p.o[0], hints: p.h, fig: p.fig || null, lv: p.lv || 1, hot: p.hot || 0, sc: p.sc || null, hl: p.hl || null }))
+  }))
+};
+
+// ---------- 學生狀態 ----------
+let studentSeat = "", studentName = "";
+let scores = {}, scoresB = {}, advMode = { on: true, t: 0 }, mistakes = [], mistakeLog = {}, studentHistory = [];   // scoresB：只做基礎題（關閉進階題）時的成績；advMode：學生的進階題設定
+let currentView = "overview", currentModuleData = [], currentModuleCorrectCount = 0, qState = [], isQuizActive = false, pendingView = null;
+let allDashboardRecords = [];
+
+function lsGet(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+// 座號、姓名統一格式：全形轉半形、座號去掉前面的 0、姓名去掉空白 →「07」「7」「０７」都是同一人
+function normSeat(s) { const d = String(s || "").normalize("NFKC").replace(/\D/g, ""); return d ? String(parseInt(d, 10)) : ""; }
+function normName(n) { return String(n || "").normalize("NFKC").replace(/\s+/g, ""); }
+function canonKey(seat, name) { return `${normSeat(seat)}_${normName(name)}`; }
+function getStudentId() { return canonKey(studentSeat, studentName); }
+// 舊版用原樣輸入當代號（例如 07_王小明），把那份本機紀錄搬到新代號
+function migrateLocal(rawSeat, rawName) {
+  const oldId = `${String(rawSeat).trim()}_${String(rawName).trim()}`, id = getStudentId();
+  if (oldId === id) return;
+  ["scores_", "scoresB_", "adv_", "mistakes_", "mistakelog_", "history_", "slain_"].forEach(k => {
+    const old = lsGet(LS_PREFIX + k + oldId, null); if (old === null) return;
+    if (lsGet(LS_PREFIX + k + id, null) === null) lsSet(LS_PREFIX + k + id, old);
+  });
+}
+function showToast(html, kind = "info", ms = 6000) {
+  let el = document.getElementById("toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; document.body.appendChild(el); }
+  const c = { ok: "bg-emerald-600", info: "bg-stone-800", warn: "bg-rose-600" }[kind];
+  el.className = `fixed z-[90] left-1/2 -translate-x-1/2 top-4 max-w-[92vw] w-max ${c} text-white font-bold text-sm rounded-2xl shadow-2xl px-5 py-3 fade-in`;
+  el.innerHTML = html; clearTimeout(el._t); el._t = setTimeout(hideToast, ms);
+}
+function hideToast() { const el = document.getElementById("toast"); if (el) el.remove(); }
+function nowTs() { return Date.now() + (window.__timeShift || 0); }   // __timeShift 只供測試用
+function getStudentLabel() { return `${studentSeat} 號 ${studentName}`; }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function shuffleArray(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function triggerKatex(el) {
+  const go = () => { try { renderMathInElement(el || document.body, { delimiters: [{ left: "$", right: "$", display: false }], throwOnError: false, strict: false, macros: { "\\seg": "\\overline{#1}", "\\arc": "\\overset{\\frown}{#1}" } }); } catch (e) {} };
+  if (window.renderMathInElement) go(); else window.addEventListener("load", go, { once: true });
+}
+function findQuestionData(modIdx, qText) { const m = appData.modules[modIdx]; return m ? m.practice.find(p => p.q === qText) : null; }
+
+function loadLocal() {
+  const id = getStudentId();
+  scores = lsGet(LS_PREFIX + "scores_" + id, {});
+  scoresB = lsGet(LS_PREFIX + "scoresB_" + id, {});
+  advMode = lsGet(LS_PREFIX + "adv_" + id, { on: true, t: 0 });
+  mistakes = lsGet(LS_PREFIX + "mistakes_" + id, []).filter(m => findQuestionData(m.modIdx, m.q)).map(normMistake);
+  mistakeLog = lsGet(LS_PREFIX + "mistakelog_" + id, {});
+  studentHistory = lsGet(LS_PREFIX + "history_" + id, []);
+  slain = lsGet(LS_PREFIX + "slain_" + id, {});
+}
+// 錯題格式：stage 1 第一關（馬上重做）／2 第二關（兩天後）／3 第三關（五天後）；due 解鎖時間；upd 最後變動時間
+function normMistake(m) { return { modIdx: m.modIdx, q: m.q, stage: m.stage || 1, due: m.due || 0, upd: m.upd || 0 }; }
+let slain = {};   // 已消滅的健忘怪物：{ 題目: 消滅時間 }，也用來避免雲端把已消滅的錯題又加回來
+function saveLocalAll() {
+  const id = getStudentId();
+  lsSet(LS_PREFIX + "scores_" + id, scores);
+  lsSet(LS_PREFIX + "scoresB_" + id, scoresB);
+  lsSet(LS_PREFIX + "adv_" + id, advMode);
+  lsSet(LS_PREFIX + "mistakes_" + id, mistakes);
+  lsSet(LS_PREFIX + "mistakelog_" + id, mistakeLog);
+  lsSet(LS_PREFIX + "history_" + id, studentHistory);
+  lsSet(LS_PREFIX + "slain_" + id, slain);
+}
+
+// ---------- 雲端 ----------
+async function initFirebase() {
+  if (!MY_FIREBASE_CONFIG.apiKey || MY_FIREBASE_CONFIG.apiKey === "請貼上") { cloudStatus = "not_configured"; renderNav(); return; }
+  try {
+    const fbApp = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+    const fbAuth = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+    const fsMod = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+    const app = fbApp.initializeApp(MY_FIREBASE_CONFIG);
+    auth = fbAuth.getAuth(app);
+    await fbAuth.signInAnonymously(auth);
+    fs = fsMod; db = fs.getFirestore(app);   // 登入完成才啟用資料庫，避免未登入時讀取失敗
+    cloudStatus = "connected";
+    if (studentName) syncDataToCloud();
+  } catch (e) { console.error("Firebase 連線失敗：", e); cloudStatus = "error"; db = null; if (studentName) showToast("⚠️ 連不上雲端（可能是網路被擋），這次的成績先存在這台裝置。", "warn", 10000); }
+  renderNav();
+}
+function studentDocRef(id) { return fs.doc(db, "artifacts", appId, "public", "data", COLLECTION_NAME, id); }
+function mergeCloudIntoLocal(c) {
+  const mergeS = (M, src) => { if (src) for (const k in src) {
+    const l = M[k], r = src[k];
+    if (!l) M[k] = r;
+    else if ((l.v === 2) !== (r.v === 2)) { const nw = l.v === 2 ? l : r; M[k] = { ...nw, n: Math.max(l.n || 1, r.n || 1) }; }
+    else M[k] = { ...l, first: l.first ?? r.first, best: Math.max(l.best || 0, r.best || 0), n: Math.max(l.n || 0, r.n || 0) };
+  } };
+  mergeS(scores, c.scores); mergeS(scoresB, c.scoresB);
+  if (c.advMode && (c.advMode.t || 0) > (advMode.t || 0)) advMode = { on: c.advMode.on !== false, t: c.advMode.t };
+  if (c.slain) for (const q in c.slain) slain[q] = Math.max(slain[q] || 0, c.slain[q]);
+  if (Array.isArray(c.mistakes)) c.mistakes.forEach(raw => {
+    if (!findQuestionData(raw.modIdx, raw.q)) return;
+    const r = normMistake(raw), i = mistakes.findIndex(x => x.q === r.q);
+    if (i === -1) mistakes.push(r); else if (r.upd > mistakes[i].upd) mistakes[i] = r;
+  });
+  // 已消滅（且之後沒有再錯）的題目，不要被舊資料加回來
+  mistakes = mistakes.filter(m => !(slain[m.q] && slain[m.q] >= m.upd));
+  if (c.mistakeLog) for (const k in c.mistakeLog) { if (!mistakeLog[k] || (c.mistakeLog[k].count || 0) > (mistakeLog[k].count || 0)) mistakeLog[k] = c.mistakeLog[k]; }
+  if (Array.isArray(c.history)) { const seen = new Set(studentHistory.map(h => h.timestamp)); c.history.forEach(h => { if (!seen.has(h.timestamp)) studentHistory.push(h); }); studentHistory.sort((a, b) => a.timestamp - b.timestamp); }
+  saveLocalAll();
+}
+let syncChain = Promise.resolve();
+function syncDataToCloud() { syncChain = syncChain.then(doSyncDataToCloud); return syncChain; }
+async function doSyncDataToCloud() {
+  if (!db || !studentName) return;
+  const idAtStart = getStudentId();
+  try {
+    const ref = studentDocRef(idAtStart);
+    const snap = await fs.getDoc(ref);
+    if (idAtStart !== getStudentId()) return;
+    const sig = () => JSON.stringify([scores, scoresB, advMode.on, mistakes, studentHistory.length, Object.keys(slain).length]);
+    const before = sig(), histBefore = studentHistory.length;
+    if (snap.exists()) mergeCloudIntoLocal(snap.data());
+    // 第一次同步：把雲端上「同一位學生、代號寫法不同」的舊紀錄一起找回來（例如 07_王小明、7_王 小明）
+    if (!legacyChecked[idAtStart]) {
+      legacyChecked[idAtStart] = true;
+      let found = snap.exists();
+      try {
+        const all = await fs.getDocs(fs.collection(db, "artifacts", appId, "public", "data", COLLECTION_NAME));
+        const olds = []; all.forEach(d => { const r = d.data(); if (r && r.studentId !== idAtStart && !r.mergedInto && canonKey(r.studentSeat, r.studentName) === idAtStart) olds.push(r); });
+        for (const r of olds) { mergeCloudIntoLocal(r); found = true; await fs.setDoc(studentDocRef(r.studentId), { ...r, mergedInto: idAtStart }); }
+      } catch (e) { console.warn("舊紀錄搜尋失敗：", e); }
+      const who = `${String(normSeat(studentSeat)).padStart(2, "0")} 號 ${escapeHtml(normName(studentName))}`;
+      if (found || studentHistory.length) showToast(`☁️ 歡迎回來，${who}！已載入你的紀錄：完成 ${studentHistory.length} 回。`, "ok", 5000);
+      else if (!histBefore) showToast(`☁️ 雲端還沒有「${who}」的紀錄。<br><span class="text-xs">如果你以前練過，請確認座號和姓名跟上次一樣。</span>`, "info", 8000);
+    }
+    const changed = before !== sig();
+    await fs.setDoc(ref, { studentId: idAtStart, studentSeat: normSeat(studentSeat), studentName: normName(studentName), scores, scoresB, advMode, mistakes, mistakesCount: mistakes.length, slain, mistakeLog, history: studentHistory, lastUpdated: Date.now() });
+    if (changed) { renderNav(); if (!isQuizActive) { if (currentView === "overview") renderOverview(); else if (currentView === "review") renderReviewHub(); } }
+  } catch (e) {
+    console.error("雲端同步異常：", e);
+    if (!legacyChecked.__err) { legacyChecked.__err = true; showToast(`⚠️ 讀不到雲端紀錄，這次的成績先存在這台裝置。<button onclick="legacyChecked={};syncDataToCloud();hideToast()" class="underline ml-2">再試一次</button>`, "warn", 12000); }
+  }
+}
+let legacyChecked = {};
+
+// ---------- 成績與錯題 ----------
+function getModuleMaxScore(i) { return i === "review" ? activeMistakes().length : unitMax(i); }
+// 成績一律只算「獨立答對」：答對而且沒有看完 3 步提示
+function saveScore(i, s) {
+  const M = useBasic(i) ? scoresB : scores, cur = M[i];   // 只做基礎題的成績另外記在 scoresB
+  if (!cur) M[i] = { first: s, best: s, n: 1, v: 2 };
+  else if (cur.v !== 2) M[i] = { first: cur.first, best: s, n: (cur.n || 1) + 1, v: 2, oldBest: cur.best };   // 改版前的最佳（含看完提示）不再沿用
+  else M[i] = { first: cur.first, best: Math.max(cur.best, s), n: (cur.n || 1) + 1, v: 2 };
+  saveLocalAll();
+}
+// 答錯或看完提示才答對 → 放進（或退回）第一關
+function addToMistakes(modIdx, qData) {
+  const ex = mistakes.find(m => m.q === qData.q);
+  const realMod = ex ? ex.modIdx : (typeof modIdx === "number" ? modIdx : (SKILL_OF[qData.q] || {}).modIdx);
+  const t = nowTs();
+  if (ex) { ex.stage = 1; ex.due = 0; ex.upd = t; }
+  else mistakes.push({ modIdx: realMod, q: qData.q, stage: 1, due: 0, upd: t });
+  const k = qData.q; mistakeLog[k] = { modIdx: realMod, count: ((mistakeLog[k] || {}).count || 0) + 1, last: Date.now() };
+  saveLocalAll();
+}
+const STAGE_INFO = {
+  1: { name: "第一關：馬上重做", short: "第一關", icon: "👾", wait: 0, color: "rose" },
+  2: { name: "第二關：兩天後再戰", short: "第二關", icon: "👹", wait: 2 * 864e5, color: "amber" },
+  3: { name: "第三關：五天後決戰", short: "第三關", icon: "🐲", wait: 5 * 864e5, color: "violet" }
+};
+// 錯題重練答對（沒看完提示）→ 往下一關；第三關也答對 → 消滅健忘怪物
+function promoteMistake(qText) {
+  const m = mistakes.find(x => x.q === qText); if (!m) return null;
+  const t = nowTs();
+  if (m.stage >= 3) { mistakes = mistakes.filter(x => x.q !== qText); slain[qText] = t; saveLocalAll(); return "slain"; }
+  m.stage += 1; m.due = t + STAGE_INFO[m.stage].wait; m.upd = t; saveLocalAll(); return m.stage;
+}
+function removeFromMistakes(qText) { mistakes = mistakes.filter(m => m.q !== qText); slain[qText] = nowTs(); saveLocalAll(); }
+function stageBuckets(list = mistakes, t = nowTs()) {
+  const b = { 1: { ready: [], locked: [] }, 2: { ready: [], locked: [] }, 3: { ready: [], locked: [] } };
+  list.map(normMistake).forEach(m => { const s = Math.min(3, Math.max(1, m.stage)); (m.due <= t ? b[s].ready : b[s].locked).push(m); });
+  [1, 2, 3].forEach(s => b[s].locked.sort((a, c) => a.due - c.due));
+  return b;
+}
+function fmtLeft(ms) { if (ms <= 0) return "已解鎖"; const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), mi = Math.ceil(ms % 36e5 / 6e4); return d ? `還要 ${d} 天 ${h} 小時` : h ? `還要 ${h} 小時 ${mi} 分` : `還要 ${mi} 分鐘`; }
+function fmtTime(t) { return new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }); }
+function readyCount() { const b = stageBuckets(activeMistakes()); return b[1].ready.length + b[2].ready.length + b[3].ready.length; }
+
+// ---------- 導覽 ----------
+function toggleMobileMenu() {
+  const sb = document.getElementById("sidebar"), bd = document.getElementById("sidebar-backdrop");
+  const open = sb.classList.contains("hidden");
+  sb.classList.toggle("hidden", !open); sb.classList.toggle("flex", open); bd.classList.toggle("hidden", !open);
+}
+function closeMobileMenu() { if (window.innerWidth < 1024) { document.getElementById("sidebar").classList.add("hidden"); document.getElementById("sidebar").classList.remove("flex"); document.getElementById("sidebar-backdrop").classList.add("hidden"); } }
+
+// ---------- 弱點分類（每題對應的觀念，用於儀表板診斷） ----------
+const SKILL_MAP = [
+  ["已知與求證", "證明的理由", "證明的理由", "全等性質", "全等性質", "全等性質", "全等性質", "全等性質", "奇數與偶數", "奇數與偶數", "奇數與偶數", "代數證明", "代數證明", "代數證明"],
+  ["外心的定義", "中垂線性質", "外心的定義", "外心的位置", "外心的位置", "直角△外接圓半徑", "直角△外接圓半徑", "直角△外接圓半徑", "外心求角度", "外心求角度", "外心求角度", "外心求角度", "外心求角度", "等腰△外接圓半徑", "等腰△外接圓半徑", "三心的應用"],
+  ["內心的定義", "內心的定義", "角平分線性質", "三心的應用", "內心求角度", "內心求角度", "內心求角度", "內心求角度", "內心與面積", "內心與面積", "內心與面積", "內心與面積", "直角△內切圓半徑", "直角△內切圓半徑", "內心與面積", "內心的定義"],
+  ["重心的定義", "中線平分面積", "重心分中線 2：1", "重心分中線 2：1", "重心分中線 2：1", "重心與六塊積", "重心與六塊積", "重心與六塊積", "三心的應用", "三心的應用", "重心分中線 2：1", "重心與六塊積", "重心與六塊積", "重心分中線 2：1"],
+  ["三心比較表", "三心比較表", "三心比較表", "外心的位置", "外心的位置", "外心求角度", "內心求角度", "三心比較表", "三心比較表", "三心比較表", "三心比較表", "特殊三角形的三心", "特殊三角形的三心", "特殊三角形的三心", "三心的應用", "三心比較表", "重心分中線 2：1"],
+  ["外心的位置", "外心的定義", "內心求角度", "中垂線性質", "重心與六塊積"]
+];
+const SKILL_TIPS = {
+  "已知與求證": "「若……則……」：若後面是已知、則後面是求證（3-1 概念 1）。",
+  "證明的理由": "每一步都要寫理由：對頂角相等、平行線同位角相等、三角形內角和 180°（3-1 概念 2、牛刀小試）。",
+  "全等性質": "SSS、SAS、ASA、AAS、RHS 才是全等；SSA、AAA 不是。記得找「共用邊」和「對頂角」（3-1 例題 3～7）。",
+  "奇數與偶數": "偶數＝2n、奇數＝2n＋1；奇＋奇＝偶、奇×奇＝奇，有一個偶數相乘就是偶數（3-1 概念 4）。",
+  "代數證明": "舉例只是驗證，要用文字代表任意的數；比大小就相減看是否＞0（3-1 例題 9～11）。",
+  "外心的定義": "外心＝三邊中垂線的交點，到三頂點等距（OA＝OB＝OC＝外接圓半徑）（3-2 概念 1～3）。",
+  "中垂線性質": "中垂線上任一點到線段兩端點等距（3-2 概念 1）。",
+  "外心的位置": "銳角△在內部、直角△在斜邊中點、鈍角△在外部（3-2 概念 4）。",
+  "直角△外接圓半徑": "直角△外接圓半徑＝斜邊÷2（3-2 例題 2）。",
+  "外心求角度": "銳角△ ∠BOC＝2∠A；鈍角△ ∠BOC＝360°－2∠A（3-2 例題 3、4）。",
+  "等腰△外接圓半徑": "外心在底邊的高上：先求高，再設半徑 x 用畢氏定理列式（3-2 例題 5、6）。",
+  "內心的定義": "內心＝三內角平分線的交點，到三邊等距，一定在三角形內部（3-2 概念 5～7）。",
+  "角平分線性質": "角平分線上任一點到角的兩邊等距（3-2 概念 5）。",
+  "內心求角度": "∠BIC＝90°＋½∠A；∠AIC 對的是 ∠B（3-2 例題 8）。",
+  "內心與面積": "△面積＝½×周長×內切圓半徑 r；△AIB：△BIC：△CIA＝AB：BC：CA（3-2 例題 8、9）。",
+  "直角△內切圓半徑": "r＝(兩股和－斜邊)÷2，也可用面積＝½×周長×r（3-2 例題 10）。",
+  "重心的定義": "重心＝三中線的交點，是三角形的平衡點，一定在內部（3-2 概念 9、10）。",
+  "中線平分面積": "一條中線把三角形分成兩個面積相等的三角形（3-2 概念 9）。",
+  "重心分中線 2：1": "AG：GD＝2：1，AG＝⅔AD、GD＝⅓AD（3-2 概念 11、例題 11、12）。",
+  "重心與六塊積": "三中線把三角形分成六塊面積相等的小三角形（3-2 概念 12）。",
+  "三心比較表": "外心—中垂線—三頂點；內心—角平分線—三邊；重心—中線—2：1（三心比較表）。",
+  "特殊三角形的三心": "等腰△三心都在對稱軸上；正△三心合一，R：r＝2：1（三心比較表）。",
+  "三心的應用": "到三個「點」等距→外心；到三條「路」等距→內心；平衡點→重心。"
+};
+// 依題目文字找觀念
+// ---------- ★進階題設定：學生可選擇關閉進階題，只做基礎題 ----------
+const LV_OF = {}; RAW_MODULES.forEach(m => m.practice.forEach(p => { LV_OF[p.q] = p.lv || 1; }));
+function isAdvQ(q) { return LV_OF[q] === 2; }
+function unitHasAdv(i) { return typeof i === "number" && appData.modules[i].practice.some(p => p.lv === 2); }
+function unitBasicMax(i) { return appData.modules[i].practice.filter(p => p.lv !== 2).length; }
+function useBasic(i) { return !advMode.on && unitHasAdv(i); }
+function unitRec(i) { return useBasic(i) ? scoresB[i] : scores[i]; }
+function unitMax(i) { return useBasic(i) ? unitBasicMax(i) : appData.modules[i].practice.length; }
+function activeMistakes() { return advMode.on ? mistakes : mistakes.filter(m => !isAdvQ(m.q)); }
+function setAdvMode(on) {
+  if (isQuizActive && qState.some(st => st.answered)) { showToast("這一回已經開始作答了，請先完成或放棄本回，再切換進階題設定。", "warn", 6000); return; }
+  advMode = { on: !!on, t: Date.now() }; saveLocalAll(); syncDataToCloud();
+  showToast(on ? "★ 已開啟進階題：單元測驗會包含進階題。" : "已關閉進階題：先把基礎題練熟！★進階錯題會先收起來，打開後再挑戰。", "ok", 4500);
+  const v = String(currentView);
+  if (/^\d+$/.test(v) || /^review\d$/.test(v)) renderModule(currentView); else if (v === "overview") renderOverview(); else if (v === "review") renderReviewHub();
+  renderNav();
+}
+function advSwitchHTML() {
+  const on = advMode.on;
+  return `<button onclick="setAdvMode(${!on})" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-sm font-bold ${on ? "bg-rose-50 text-rose-700 hover:bg-rose-100" : "bg-sky-50 text-sky-700 hover:bg-sky-100"}" title="點一下切換">
+    <span>★ 進階題</span><span class="flex items-center gap-1.5 text-xs">${on ? "開啟" : "關閉（只做基礎題）"}<span class="relative inline-block w-9 h-5 rounded-full ${on ? "bg-rose-500" : "bg-stone-300"}"><span class="absolute top-0.5 ${on ? "left-[18px]" : "left-0.5"} w-4 h-4 rounded-full bg-white shadow"></span></span></span></button>`;
+}
+function advModuleBar(i) {
+  if (!unitHasAdv(i)) return "";
+  const all = appData.modules[i].practice.length, b = unitBasicMax(i), on = advMode.on;
+  return `<div class="mt-2 inline-flex flex-wrap items-center gap-2 text-xs font-bold rounded-xl px-3 py-1.5 ${on ? "bg-rose-50 text-rose-700" : "bg-sky-50 text-sky-700"}">${on ? `目前包含 ★進階題（共 ${all} 題，其中進階 ${all - b} 題）` : `目前只做基礎題（${b} 題，已略過 ${all - b} 題 ★進階題；成績另外記錄）`}
+    <button onclick="setAdvMode(${!on})" class="underline">${on ? "改成只做基礎題" : "加入進階題"}</button></div>`;
+}
+const SKILL_OF = {};
+RAW_MODULES.forEach((m, mi) => m.practice.forEach((p, qi) => { SKILL_OF[p.q] = { modIdx: mi, skill: (SKILL_MAP[mi] || [])[qi] || m.title }; }));
+
+// ---------- 導覽 ----------
+function renderNav() {
+  const nav = document.getElementById("nav-list"), ui = document.getElementById("user-info");
+  if (!studentName) {
+    nav.innerHTML = `<div class="text-sm text-stone-400 px-3 py-4">🔒 請先輸入座號與姓名以啟用單元特訓</div>`;
+    ui.innerHTML = ""; return;
+  }
+  const act = v => String(currentView) === String(v) || (v === "review" && /^review/.test(String(currentView)));
+  let html = `<button onclick="switchView('overview')" class="w-full flex items-center gap-3 px-5 py-4 rounded-2xl text-left font-black text-lg transition-colors ${act("overview") ? "bg-amber-100 text-amber-900 shadow-sm" : "text-stone-600 hover:bg-stone-100"}"><span>📊</span>學習儀表板</button>
+    <div class="text-xs font-black text-stone-400 tracking-wider px-3 pt-5 pb-2">單元測驗區</div><div class="px-1 pb-2">${advSwitchHTML()}</div>`;
+  appData.modules.forEach((m, i) => {
+    const s = unitRec(i), max = unitMax(i), [no, ...rest] = m.title.split(" ");
+    html += `<button onclick="switchView(${i})" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left transition-colors ${act(i) ? "bg-amber-100" : "hover:bg-stone-100"}">
+      <span class="w-11 h-11 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0 ${act(i) ? "bg-amber-500 text-white" : "bg-stone-100 text-stone-500"}">${no}</span>
+      <span class="min-w-0"><span class="block font-bold text-stone-800 truncate">${rest.join(" ")}</span><span class="block text-xs text-stone-400 tabular-nums">最佳獨立答對: ${s ? s.best : 0}/${max}${s && s.n ? `・練 ${s.n} 次` : ""}${useBasic(i) ? "・基礎" : ""}</span></span></button>`;
+  });
+  const rc = readyCount();
+  html += `<button onclick="switchView('review')" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left transition-colors ${act("review") ? "bg-rose-100" : "hover:bg-stone-100"}">
+      <span class="w-11 h-11 rounded-full flex items-center justify-center text-lg flex-shrink-0 ${rc ? "bg-rose-100" : "bg-stone-100"}">👾</span>
+      <span class="min-w-0"><span class="block font-bold text-stone-800">錯題重練區</span><span class="block text-xs ${rc ? "text-rose-500 font-bold" : "text-stone-400"}">${activeMistakes().length ? `可挑戰 ${rc} 題・共 ${activeMistakes().length} 隻健忘怪物` : "目前沒有錯題"}</span></span></button>`;
+  nav.innerHTML = html;
+  const st = { connected: ["☁️ 成績已連線雲端", "text-green-600"], not_configured: ["💾 成績僅存本機", "text-stone-400"], error: ["⚠️ 雲端連線失敗（暫存本機）", "text-rose-500"], connecting: ["⏳ 雲端連線中…", "text-stone-400"] }[cloudStatus];
+  ui.innerHTML = `<div class="text-center space-y-1.5 py-2">
+      <div class="font-bold text-stone-600">目前學生：<span class="text-amber-600 font-black">${escapeHtml(String(studentSeat).padStart(2, "0"))} 號 ${escapeHtml(studentName)}</span></div>
+      <div class="text-xs font-bold ${st[1]}">${st[0]}</div>
+      <button onclick="changeStudentName()" class="block mx-auto text-xs text-stone-400 underline hover:text-stone-600">修改座號／姓名</button>
+      <button onclick="changeStudentName()" class="block mx-auto text-xs text-stone-400 hover:text-stone-600 pt-1">登出（換人使用）</button></div>`;
+}
+
+function switchView(v) {
+  if (isQuizActive && String(v) !== String(currentView)) { pendingView = v; openLeaveModal(); return; }
+  closeMobileMenu();
+  currentView = v;
+  if (v === "overview") renderOverview();
+  else if (v === "teacher") renderTeacherDashboard();
+  else if (v === "review") renderReviewHub();
+  else renderModule(v);
+  renderNav();
+  window.scrollTo(0, 0);
+}
+function openLeaveModal() { document.getElementById("leave-modal").classList.remove("hidden"); }
+function closeLeaveModal() { document.getElementById("leave-modal").classList.add("hidden"); pendingView = null; }
+function confirmLeave() { const v = pendingView; document.getElementById("leave-modal").classList.add("hidden"); isQuizActive = false; pendingView = null; switchView(v); }
+function abandonQuiz() { pendingView = /^review/.test(String(currentView)) ? "review" : "overview"; openLeaveModal(); }
+
+// ---------- 登入 ----------
+function renderNameEntry() {
+  currentView = "name";
+  document.getElementById("main-content").innerHTML = `
+  <div class="max-w-md mx-auto mt-6 lg:mt-16 bg-white rounded-[36px] border border-stone-100 shadow-sm p-8 text-center fade-in">
+    <div class="text-5xl mb-3">📐</div>
+    <h1 class="text-2xl font-black text-stone-800">九年級數學戰士</h1>
+    <p class="text-sm text-stone-500 mt-1">3-1 推理證明・3-2 三角形的外心、內心、重心・三心大比較・會考考古題</p>
+    <p class="text-sm font-bold text-stone-600 mt-5">開始前，請輸入你的座號與姓名以同步成績紀錄：</p>
+    <p class="text-xs text-stone-400 mb-5">換電腦或手機時輸入同樣的座號姓名，紀錄會自動接續</p>
+    <div class="flex gap-3 mb-3">
+      <input id="seat-input" inputmode="numeric" class="w-24 border-2 border-stone-200 rounded-2xl px-3 py-3 text-center" placeholder="座號">
+      <input id="name-input" class="flex-1 min-w-0 border-2 border-stone-200 rounded-2xl px-4 py-3 text-center" placeholder="例如：王小明" onkeydown="if(event.key==='Enter')setStudentName()">
+    </div>
+    <div id="name-error" class="hidden text-sm text-rose-600 mb-2">請填寫座號和姓名。</div>
+    <button onclick="setStudentName()" class="w-full py-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-lg shadow-sm">開始特訓 🚀</button>
+    <div class="mt-6 pt-5 border-t border-stone-100 flex flex-col sm:flex-row gap-2 justify-center">
+      <button onclick="openPrintSetup()" class="px-4 py-2.5 rounded-2xl bg-stone-800 text-white text-sm font-bold">🖨️ 列印紙本學習單</button>
+      <button onclick="openTeacherVerification()" class="px-4 py-2.5 rounded-2xl bg-stone-100 text-stone-600 text-sm font-bold">👨‍🏫 教師後台</button>
+    </div>
+  </div>`;
+  renderNav();
+}
+function setStudentName() {
+  const rawSeat = document.getElementById("seat-input").value, rawName = document.getElementById("name-input").value;
+  const seat = normSeat(rawSeat), name = normName(rawName);
+  if (!seat || !name) { const e = document.getElementById("name-error"); e.textContent = !seat && rawSeat.trim() ? "座號請填數字。" : "請填寫座號和姓名。"; e.classList.remove("hidden"); return; }
+  studentSeat = seat; studentName = name;
+  migrateLocal(rawSeat, rawName);
+  lsSet(LS_PREFIX + "current_student", { seat, name });
+  loadLocal(); currentView = "overview"; renderOverview(); renderNav(); syncDataToCloud();
+}
+function changeStudentName() {
+  if (isQuizActive) { pendingView = "overview"; openLeaveModal(); return; }
+  try { localStorage.removeItem(LS_PREFIX + "current_student"); } catch (e) {}
+  studentSeat = ""; studentName = ""; scores = {}; scoresB = {}; advMode = { on: true, t: 0 }; mistakes = []; mistakeLog = {}; studentHistory = []; slain = {};
+  closeMobileMenu(); renderNameEntry();
+}
+
+// ---------- 總覽：段考戰力儀表板 ----------
+function computeWeakSkills() {
+  const tally = {};
+  activeMistakes().forEach(m => {
+    const info = SKILL_OF[m.q]; if (!info) return;
+    const k = info.skill; tally[k] = tally[k] || { skill: k, modIdx: info.modIdx, now: 0, total: 0 };
+    tally[k].now++;
+  });
+  Object.entries(mistakeLog).forEach(([q, v]) => {
+    const info = SKILL_OF[q]; if (!info || !tally[info.skill]) return;
+    tally[info.skill].total += v.count || 1;
+  });
+  return Object.values(tally).sort((a, b) => b.now - a.now || b.total - a.total);
+}
+function progressChartSVG() {
+  const mods = appData.modules, W = 620, H = 330, L = 46, R = 12, T = 18, B = 286;
+  const pw = W - L - R, gw = pw / mods.length, bw = Math.min(34, gw * 0.28);
+  const y = v => B - (B - T) * v / 100;
+  let g = "";
+  for (let v = 0; v <= 100; v += 20) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e7e5e4" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" font-size="14" fill="#78716c" text-anchor="end">${v}</text>`;
+  mods.forEach((m, i) => {
+    const s = unitRec(i), max = unitMax(i), cx = L + gw * i + gw / 2;
+    const f = s ? Math.round(s.first / max * 100) : 0, b = s ? Math.round(s.best / max * 100) : 0;
+    const bar = (x, v, c) => `<rect x="${x}" y="${y(v)}" width="${bw}" height="${B - y(v)}" rx="5" fill="${c}"/>${s ? `<text x="${x + bw / 2}" y="${y(v) - 6}" font-size="13" font-weight="700" fill="#57534e" text-anchor="middle">${v}</text>` : ""}`;
+    g += bar(cx - bw - 3, f, "#d6d3d1") + bar(cx + 3, b, "#10b981");
+    g += `<text x="${cx}" y="${B + 22}" font-size="16" font-weight="700" fill="#57534e" text-anchor="middle">${m.title.split(" ")[0]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="各單元首次與最佳答對率">
+    ${g}
+    <line x1="${L}" x2="${W - R}" y1="${B}" y2="${B}" stroke="#a8a29e" stroke-width="1.2"/></svg>
+    <div class="flex justify-center gap-6 text-sm font-bold text-stone-600 mt-1">
+      <span class="flex items-center gap-2"><span class="w-10 h-3 rounded bg-stone-300"></span>首次挑戰</span>
+      <span class="flex items-center gap-2"><span class="w-10 h-3 rounded bg-emerald-500"></span>最佳表現</span></div>`;
+}
+function renderOverview() {
+  const mods = appData.modules;
+  const totalMax = mods.reduce((a, m, i) => a + unitMax(i), 0);
+  const totalBest = mods.reduce((a, m, i) => a + ((unitRec(i) || {}).best || 0), 0);
+  const AM = activeMistakes(), advHidden = mistakes.length - AM.length;
+  const pct = Math.round(totalBest / totalMax * 100);
+  const weak = computeWeakSkills();
+  const weakUnits = mods.map((m, i) => ({ i, m, s: unitRec(i) })).filter(u => u.s && u.s.best / unitMax(u.i) < 0.7);
+  const untouched = mods.findIndex((m, i) => !unitRec(i));
+  const nextIdx = untouched === -1 ? 0 : untouched;
+  const badgeColor = pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-500" : "bg-green-600";
+
+  let diag;
+  if (!AM.length) {
+    const msg = studentHistory.length
+      ? `你已經清空所有錯題！<br>${weakUnits.length ? `不過 <b>${weakUnits.map(u => u.m.title).join("、")}</b> 的最佳紀錄還不到 7 成，再挑戰一次吧！` : "挑戰還沒滿分的單元，衝刺全對吧！"}`
+      : `你的觀念非常扎實，或者才剛開始練習。<br>請點擊下方單元開始挑戰吧！`;
+    diag = `<div class="flex items-center gap-5 p-6 rounded-[24px] bg-emerald-50 border-l-[6px] border-emerald-500">
+      <div class="text-5xl">🌟</div>
+      <div><div class="text-2xl font-black text-emerald-800">太棒了！目前無錯題</div><div class="text-emerald-700 font-bold mt-2 leading-relaxed">${msg}</div></div></div>`;
+  } else {
+    diag = `<div class="p-6 rounded-[24px] bg-rose-50 border-l-[6px] border-rose-500">
+      <div class="flex items-center gap-3 mb-4"><span class="text-3xl">🩺</span><div><div class="text-xl font-black text-rose-800">發現 ${AM.length} 題待複習，弱點集中在：</div></div></div>
+      <ol class="space-y-3">${weak.slice(0, 3).map((w, k) => `<li class="bg-white rounded-2xl p-4 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2"><span class="w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">${k + 1}</span>
+          <span class="font-black text-stone-800">${w.skill}</span><span class="text-xs font-bold text-stone-500 bg-stone-100 rounded-lg px-2 py-0.5">${mods[w.modIdx].title}</span>
+          <span class="text-xs font-bold text-rose-600 ml-auto">錯題 ${w.now} 題</span></div>
+        <div class="text-sm text-stone-600 mt-2 leading-relaxed">💡 ${SKILL_TIPS[w.skill] || "回講義複習這個觀念的例題。"}</div></li>`).join("")}</ol>
+      ${weakUnits.length ? `<div class="text-sm font-bold text-rose-700 mt-4">📌 最佳紀錄未達 7 成的單元：${weakUnits.map(u => `${u.m.title}（${Math.round(u.s.best / unitMax(u.i) * 100)}%）`).join("、")}</div>` : ""}
+      <button onclick="switchView('review')" class="mt-4 px-5 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold">前往錯題重練區 →</button></div>`;
+  }
+
+  document.getElementById("main-content").innerHTML = `
+  <div class="fade-in space-y-8">
+    <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-5">
+      <div class="min-w-0">
+        <h1 class="text-4xl sm:text-5xl font-black text-stone-900 tracking-tight">段考戰力儀表板</h1>
+        <p class="text-stone-500 text-base sm:text-lg mt-3 leading-relaxed">針對九年級 3-1～3-2（推理證明、三角形的外心、內心、重心）專屬設計：外心、內心、重心各自練熟，再用「三心大比較」的判斷題和表格填空分清楚三心的差異，最後挑戰基礎的會考考古題；標 🔥 的是段考常考題型</p>
+      </div>
+      <div class="${badgeColor} text-white rounded-[28px] px-7 py-5 flex items-center gap-6 shadow-lg flex-shrink-0 self-start">
+        <div><div class="text-xs font-black tracking-wider opacity-90">綜合熟練度</div><div class="text-5xl font-black tabular-nums leading-tight">${pct}%</div><div class="text-[11px] font-bold opacity-90 mt-1">只計算獨立答對<br>（看完 3 步提示不算）</div></div>
+        <div class="text-5xl">🎯</div>
+      </div>
+    </div>
+
+    <section class="rounded-[28px] border-2 ${advMode.on ? "border-rose-100 bg-rose-50/60" : "border-sky-100 bg-sky-50/70"} p-5 flex flex-col md:flex-row md:items-center gap-4 justify-between">
+      <div class="min-w-0"><div class="font-black text-stone-800 text-lg">★ 進階題設定：目前<span class="${advMode.on ? "text-rose-600" : "text-sky-700"}">${advMode.on ? "包含進階題" : "只做基礎題"}</span></div>
+        <div class="text-sm text-stone-600 mt-1 leading-relaxed">★進階題是段考比較難的題型。基礎還在建立的同學，可以先關掉進階題，把一般題練熟再打開。兩種模式的成績分開記錄，老師都看得到。${advHidden ? `<br><b class="text-sky-700">另有 ${advHidden} 題 ★進階錯題先收起來了，打開進階題就能挑戰。</b>` : ""}</div></div>
+      <div class="w-full md:w-72 flex-shrink-0">${advSwitchHTML()}</div>
+    </section>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <section class="bg-white rounded-[36px] border border-stone-100 shadow-sm p-6 sm:p-8 min-w-0">
+        <h2 class="text-xl font-black text-stone-800 mb-5 flex items-center gap-3"><span>💡</span>自我分析與弱點診斷</h2>
+        ${diag}
+        <div class="mt-6 p-6 rounded-[24px] bg-stone-50 border border-stone-100">
+          <div class="font-black text-stone-500 mb-3">🔮 當個預言家！</div>
+          <p class="text-stone-700 leading-relaxed">考前預測自己最常犯的錯：「外心和內心搞反（到三頂點等距是外心、到三邊等距是內心）、以為外心一定在內部、鈍角△還用 ∠BOC＝2∠A、∠BIC 寫成 2∠A、重心分中線比例寫成 1：2 或 1：3、六塊積算成三塊、直角△內切圓半徑用斜邊÷2、全等性質寫成 SSA 或 AAA、用舉例代替證明」。</p>
+          <div class="mt-4 bg-white rounded-2xl px-5 py-4 font-bold text-stone-700 shadow-sm">💡 點擊左側「錯題重練區」，立刻消滅這些弱點吧！</div>
+        </div>
+      </section>
+      <section class="bg-white rounded-[36px] border border-stone-100 shadow-sm p-6 sm:p-8 min-w-0">
+        <h2 class="text-xl font-black text-stone-800 mb-5 flex items-center gap-3"><span>📈</span>各單元實力演進（首次 vs 最佳）</h2><div class="text-xs text-stone-400 -mt-3 mb-3">只計算獨立答對的題數（答對且沒看完 3 步提示）</div>
+        <div class="text-xs text-stone-400 mb-2">縱軸為答對率（%）</div>
+        ${progressChartSVG()}
+        <div class="grid grid-cols-2 gap-2 mt-5">${mods.map((m, i) => `<button onclick="switchView(${i})" class="text-left px-4 py-3 rounded-2xl bg-stone-50 hover:bg-amber-50 border border-stone-100">
+          <span class="block text-sm font-black text-stone-700">${m.title}</span><span class="block text-xs text-stone-400 tabular-nums">${unitRec(i) ? `首次 ${unitRec(i).first}／最佳 ${unitRec(i).best}／共 ${unitMax(i)} 題・練 ${unitRec(i).n || 1} 次` : `尚未挑戰・共 ${unitMax(i)} 題`}${useBasic(i) ? "（基礎）" : ""}</span></button>`).join("")}</div>
+      </section>
+    </div>
+
+    ${monsterPanel()}
+
+    <section class="rounded-[36px] bg-indigo-50 border border-indigo-100 p-6 sm:p-8">
+      <h2 class="text-2xl font-black text-indigo-950 mb-4 flex items-center gap-3"><span>📝</span>專項弱點補強區</h2>
+      <p class="text-indigo-900 leading-loose"><span class="inline-block bg-indigo-200 text-indigo-900 font-black rounded-lg px-3 py-0.5 mr-2">學習建議</span>請觀察上方的「弱點診斷」，針對較不熟悉的單元，回到講義 3-1～3-2 重做「牛刀小試」（弱點診斷的提示會告訴你是第幾組）。</p>
+      <p class="text-indigo-900 leading-loose mt-1">⚠️ <b class="text-rose-600">小叮嚀：</b>練習過程中，請務必將不熟的概念及計算過程，確實記錄在你的<b>白本筆記</b>上喔！</p>
+      <div class="flex flex-wrap gap-3 mt-5">
+        <button onclick="openPrintSetup(${JSON.stringify(weakUnits.length ? weakUnits.map(u => u.i) : mods.map((m, i) => i))}, 'B')" class="px-5 py-3 rounded-2xl bg-white text-indigo-900 font-bold shadow-sm hover:bg-indigo-100">🖨️ 列印${weakUnits.length ? "弱點單元" : ""}學習單</button>
+        ${AM.length ? `<button onclick="switchView('review')" class="px-5 py-3 rounded-2xl bg-indigo-600 text-white font-bold hover:bg-indigo-700">👾 錯題重練（可挑戰 ${readyCount()} 題）</button>` : ""}
+      </div>
+    </section>
+
+    <section class="rounded-[36px] bg-amber-500 text-white p-7 sm:p-10 flex flex-col md:flex-row md:items-center gap-6 justify-between">
+      <div class="min-w-0">
+        <div class="text-3xl sm:text-4xl font-black italic tracking-tight">READY TO GO?</div>
+        <p class="font-bold text-lg mt-3 leading-relaxed opacity-95">${untouched === -1 ? "六個單元都挑戰過了！回到最佳紀錄最低的單元，把分數補滿。" : `從${mods[nextIdx].title.split(" ").slice(1).join(" ")}開始，透過漸進式三步驟提示，扎實掌握九年級 3-1～3-2 的段考重點。`}</p>
+      </div>
+      <button onclick="switchView(${untouched === -1 ? mods.map((m, i) => i).sort((a, b) => unitRec(a).best / unitMax(a) - unitRec(b).best / unitMax(b))[0] : nextIdx})" class="bg-white text-amber-600 font-black text-xl px-8 py-5 rounded-[24px] shadow-lg hover:bg-amber-50 flex-shrink-0">${untouched === -1 ? "挑戰最弱單元" : untouched === 0 ? "進入第一單元" : `進入 ${mods[nextIdx].title.split(" ")[0]} 單元`}</button>
+    </section>
+  </div>`;
+  triggerKatex(document.getElementById("main-content"));
+}
+
+// ---------- 作答 ----------
+function renderModule(modIdx) {
+  const rv = /^review([123])$/.exec(String(modIdx)), isReview = !!rv, stage = rv ? +rv[1] : 0;
+  if (isReview) {
+    const t = nowTs();
+    currentModuleData = shuffleArray(activeMistakes().filter(m => m.stage === stage && m.due <= t).map(m => findQuestionData(m.modIdx, m.q)).filter(Boolean));
+    if (!currentModuleData.length) { currentView = "review"; renderReviewHub(); renderNav(); return; }
+  } else currentModuleData = appData.modules[modIdx].practice.filter(q => !useBasic(modIdx) || q.lv !== 2);
+  currentModuleData = currentModuleData.map(q => ({ ...q, shuffled: shuffleArray(q.options) }));
+  currentModuleCorrectCount = 0; qState = [];
+  const title = isReview ? `${STAGE_INFO[stage].icon} 錯題重練・${STAGE_INFO[stage].name}` : appData.modules[modIdx].title;
+  const sub = isReview ? (stage < 3 ? `獨立答對（沒看完 3 步提示）→ 移到${STAGE_INFO[stage + 1].short}，${stage === 1 ? "2" : "5"} 天後解鎖；答錯或看完提示 → 退回第一關` : "獨立答對 → 消滅健忘怪物！答錯或看完提示 → 退回第一關")
+    : appData.modules[modIdx].subtitle;
+  const MA = typeof modIdx === "number" ? modIdx : `'${modIdx}'`;
+  document.getElementById("main-content").innerHTML = `
+  <div class="fade-in">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
+      <div class="min-w-0">
+        <h1 class="text-3xl font-black text-stone-800">${title}</h1>
+        <div class="text-sm text-stone-500 mt-1">${sub}</div>
+        ${isReview ? "" : advModuleBar(modIdx)}
+        ${isReview ? "" : `<div class="text-xs text-stone-400 mt-1">計分方式：答對而且<b>沒有看完 3 步提示</b>才算分；看完提示才答對不計分，會放進錯題重練。</div>`}
+      </div>
+      <div class="flex gap-2 items-center">
+        ${isReview ? "" : `<button onclick="openPrintSetup(${modIdx})" class="px-4 py-2.5 rounded-2xl bg-stone-100 text-stone-700 text-sm font-bold">🖨️ 學習單</button>`}
+        <div id="score-badge" class="px-4 py-2.5 rounded-2xl bg-amber-100 text-amber-900 font-black text-sm">獨立答對: 0/${currentModuleData.length}</div>
+      </div>
+    </div>
+    ${renderHintQuizUI(modIdx)}
+    <div id="retry-footer" class="hidden mt-10 text-center bg-white border border-stone-100 rounded-[28px] p-8 shadow-sm">
+      <div class="text-2xl font-black text-stone-800" id="final-msg"></div>
+      <div class="text-sm text-stone-500 mt-3 leading-relaxed" id="final-detail"></div>
+      <div class="flex gap-3 justify-center mt-5 flex-wrap">
+        <button onclick="isQuizActive=false;switchView('overview')" class="px-6 py-3 rounded-2xl bg-stone-100 font-bold text-stone-700">回總覽</button>
+        ${isReview ? `<button onclick="isQuizActive=false;switchView('review')" class="px-6 py-3 rounded-2xl bg-stone-800 font-bold text-white">回錯題重練區</button>`
+          : `<button onclick="renderModule(${MA});window.scrollTo(0,0)" class="px-6 py-3 rounded-2xl bg-amber-500 font-bold text-white">再練一次</button>
+             <button onclick="isQuizActive=false;switchView('review')" class="px-6 py-3 rounded-2xl bg-stone-800 font-bold text-white">錯題重練</button>`}
+      </div>
+    </div>
+    <div class="text-center mt-8"><button id="abandon-btn" onclick="abandonQuiz()" class="text-sm text-stone-400 font-bold hover:text-stone-600">放棄本回作答</button></div>
+  </div>`;
+  isQuizActive = true;
+  triggerKatex(document.getElementById("main-content"));
+}
+
+// 統計圖：line 折線圖（pts 資料點、xs 橫軸刻度、ymax/ystep 縱軸、vals 標數值）、multi 四張小圖（甲乙丙丁）、tab 表格
+function statSVG(f, forPrint) {
+  if (f.t === "tab") return tabSVG(f, forPrint);
+  if (f.t === "multi") {
+    const names = f.names || ["甲", "乙", "丙", "丁"], cw = 300, ch = 210;
+    const parts = f.items.map((it, k) => `<g transform="translate(${(k % 2) * cw},${Math.floor(k / 2) * (ch + 26)})">
+      <text x="${cw / 2}" y="18" font-size="16" font-weight="800" text-anchor="middle" fill="${forPrint ? "#111" : "#9a3412"}">圖（${names[k]}）</text>
+      <g transform="translate(0,24)">${lineInner(it, forPrint, cw, ch, 1.3)}</g></g>`).join("");
+    const rows = Math.ceil(f.items.length / 2);
+    return `<svg viewBox="0 0 ${cw * 2} ${rows * (ch + 26)}"${forPrint ? ` width="122mm"` : ""}>${parts}</svg>`;
+  }
+  const W = 360, H = 240;
+  return `<svg viewBox="0 0 ${W} ${H}"${forPrint ? ` width="76mm"` : ""}>${lineInner(f, forPrint, W, H)}</svg>`;
+}
+function lineInner(f, forPrint, W, H, z = 1) {
+  const ink = forPrint ? "#111" : "#44403c", grid = forPrint ? "#bbb" : "#e7e5e4", line = forPrint ? "#111" : "#2563eb", lab = forPrint ? "#111" : "#1e40af";
+  const L = 50 * Math.min(z, 1.15), Rm = 16, T = 12, B = 42 * Math.min(z, 1.15), x0 = f.xs[0], x1 = f.xs[f.xs.length - 1];
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - Rm), Y = v => T + (1 - v / f.ymax) * (H - T - B);
+  let s = "";
+  for (let v = 0; v <= f.ymax + 1e-9; v += f.ystep) {
+    s += `<line x1="${L}" y1="${Y(v)}" x2="${W - Rm}" y2="${Y(v)}" stroke="${grid}" stroke-width="1"/><text x="${L - 5}" y="${Y(v) + 4}" font-size="${11 * z}" text-anchor="end" fill="${ink}">${v}</text>`;
+  }
+  f.xs.forEach(v => { s += `<line x1="${X(v)}" y1="${T}" x2="${X(v)}" y2="${H - B}" stroke="${grid}" stroke-width="1"/><text x="${X(v)}" y="${H - B + 15 * z}" font-size="${11 * z}" text-anchor="middle" fill="${ink}">${v}</text>`; });
+  s += `<line x1="${L}" y1="${H - B}" x2="${W - Rm + 4}" y2="${H - B}" stroke="${ink}" stroke-width="1.6"/><line x1="${L}" y1="${T - 4}" x2="${L}" y2="${H - B}" stroke="${ink}" stroke-width="1.6"/>`;
+  s += `<text x="${W - Rm}" y="${H - 6}" font-size="${12 * z}" font-weight="700" text-anchor="end" fill="${ink}">${f.xl || ""}</text>`;
+  const yl = [...(f.yl || "")];
+  s += `<text x="12" y="${T + 10}" font-size="11" font-weight="700" fill="${ink}" text-anchor="middle">${yl.map((c, i) => `<tspan x="12" dy="${i ? 12 : 0}">${/[（）()]/.test(c) ? { "（": "︵", "）": "︶", "(": "︵", ")": "︶" }[c] : c}</tspan>`).join("")}</text>`;
+  s += `<polyline points="${f.pts.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="${line}" stroke-width="2.4"/>`;
+  f.pts.forEach(p => {
+    s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.6" fill="${line}"/>`;
+    if (f.vals) s += `<text x="${X(p[0]) - 5}" y="${Y(p[1]) - 7}" font-size="11.5" font-weight="700" text-anchor="end" fill="${lab}">${p[1]}</text>`;
+  });
+  return s;
+}
+function tabSVG(f, forPrint) {
+  const ink = forPrint ? "#111" : "#44403c", head = forPrint ? "#e7e5e4" : "#fef3c7", rh = 30, fs = 15;
+  const len = t => [...String(t)].reduce((a, c) => a + (/[\x00-\xff]/.test(c) ? 0.6 : 1), 0);
+  const nc = Math.max(...f.rows.map(r => r.length));
+  const cw = [...Array(nc)].map((_, j) => Math.max(...f.rows.map(r => len(r[j] || ""))) * fs + 18);
+  const W = cw.reduce((a, b) => a + b, 0), H = f.rows.length * rh, horiz = f.rows.length === 2;
+  let s = "", y = 0;
+  f.rows.forEach((r, i) => {
+    let x = 0;
+    r.forEach((c, j) => {
+      const hd = horiz ? j === 0 : i === 0;
+      s += `<rect x="${x}" y="${y}" width="${cw[j]}" height="${rh}" fill="${hd ? head : "#fff"}" stroke="${ink}" stroke-width="1"/>`;
+      s += `<text x="${x + cw[j] / 2}" y="${y + rh / 2 + 4.5}" font-size="${fs}" ${hd ? 'font-weight="700"' : ""} text-anchor="middle" fill="${ink}" ${/^[xyz]$/.test(c) ? 'font-style="italic" font-family="Times New Roman, serif"' : ""}>${c}</text>`;
+      x += cw[j];
+    });
+    y += rh;
+  });
+  const mm = Math.min(170, W * 0.27);
+  return `<svg viewBox="-1 -1 ${W + 2} ${H + 2}"${forPrint ? ` width="${mm}mm"` : ` style="width:${W + 2}px"`}>${s}</svg>`;
+}
+
+function figSVG(f, forPrint) {
+  if (!f) return "";
+  if (f.t === "line" || f.t === "multi" || f.t === "tab") return statSVG(f, forPrint);
+  if (f.t === "geo") return geoSVG(f, forPrint);
+  const ink = forPrint ? "#111" : "#44403c", fill = forPrint ? "none" : "#fef3c7", lab = forPrint ? "#111" : "#b45309";
+  const T = (x, y, s, anchor = "middle") => `<text x="${x}" y="${y}" font-size="15" font-weight="700" fill="${lab}" text-anchor="${anchor}" font-family="Times New Roman, serif" font-style="italic">${s}</text>`;
+  if (f.t === "rt") {
+    const k = 120 / Math.max(f.na, f.nb), w = f.nb * k, h = f.na * k, x0 = 30, y0 = 20;
+    const B = [x0, y0 + h], C = [x0 + w, y0 + h], A = [x0 + w, y0];
+    return `<svg viewBox="0 0 ${w + 70} ${h + 50}"><polygon points="${A} ${B} ${C}" fill="${fill}" stroke="${ink}" stroke-width="2"/>
+      <polyline points="${C[0] - 12},${C[1]} ${C[0] - 12},${C[1] - 12} ${C[0]},${C[1] - 12}" fill="none" stroke="${ink}" stroke-width="1.5"/>
+      ${T(A[0] + 10, y0 + h / 2 + 5, f.a, "start")}${T(x0 + w / 2, y0 + h + 22, f.b)}${T(x0 + w / 2 - 12, y0 + h / 2 - 4, f.c, "end")}</svg>`;
+  }
+  if (f.t === "rth") {
+    const k = 120 / Math.max(f.na, f.nb), w = f.nb * k, h = f.na * k, x0 = 30, y0 = 20;
+    const A = [x0, y0], B = [x0, y0 + h], C = [x0 + w, y0 + h];
+    const ux = C[0] - A[0], uy = C[1] - A[1], t = ((B[0] - A[0]) * ux + (B[1] - A[1]) * uy) / (ux * ux + uy * uy);
+    const D = [A[0] + t * ux, A[1] + t * uy];
+    return `<svg viewBox="0 0 ${w + 60} ${h + 50}"><polygon points="${A} ${B} ${C}" fill="${fill}" stroke="${ink}" stroke-width="2"/>
+      <polyline points="${B[0]},${B[1] - 12} ${B[0] + 12},${B[1] - 12} ${B[0] + 12},${B[1]}" fill="none" stroke="${ink}" stroke-width="1.5"/>
+      <line x1="${B[0]}" y1="${B[1]}" x2="${D[0]}" y2="${D[1]}" stroke="${ink}" stroke-width="1.8" stroke-dasharray="5 4"/>
+      ${T(x0 - 8, y0 + h / 2 + 5, f.a, "end")}${T(x0 + w / 2, y0 + h + 22, f.b)}${T((B[0] + D[0]) / 2 + 4, (B[1] + D[1]) / 2 + 16, "h", "start")}</svg>`;
+  }
+  if (f.t === "eq") {
+    const s = 130, h = s * Math.sqrt(3) / 2, x0 = 25, y0 = 15, A = [x0 + s / 2, y0], B = [x0, y0 + h], C = [x0 + s, y0 + h];
+    return `<svg viewBox="0 0 ${s + 50} ${h + 45}"><polygon points="${A} ${B} ${C}" fill="${fill}" stroke="${ink}" stroke-width="2"/>
+      <line x1="${A[0]}" y1="${A[1]}" x2="${A[0]}" y2="${B[1]}" stroke="${ink}" stroke-width="1.6" stroke-dasharray="5 4"/>
+      ${T(x0 + s / 4 - 10, y0 + h / 2 + 4, f.s, "end")}${T(x0 + 3 * s / 4 + 10, y0 + h / 2 + 4, f.s, "start")}${T(x0 + s / 2, y0 + h + 22, f.s)}${T(A[0] + 6, y0 + h * 0.7, "h", "start")}</svg>`;
+  }
+  if (f.t === "sq") {
+    const s = 110, x0 = 30, y0 = 25;
+    return `<svg viewBox="0 0 ${s + 60} ${s + 45}"><rect x="${x0}" y="${y0}" width="${s}" height="${s}" fill="${fill}" stroke="${ink}" stroke-width="2"/>
+      <line x1="${x0}" y1="${y0 + s}" x2="${x0 + s}" y2="${y0}" stroke="${ink}" stroke-width="1.8"/>
+      ${T(x0 + s / 2, y0 - 8, f.s)}${T(x0 - 8, y0 + s / 2 + 5, f.s, "end")}${T(x0 + s / 2 + 12, y0 + s / 2 + 14, f.d, "start")}</svg>`;
+  }
+  if (f.t === "rect") {
+    const k = 150 / f.nw, w = f.nw * k, h = f.nh * k, x0 = 30, y0 = 25;
+    return `<svg viewBox="0 0 ${w + 60} ${h + 45}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${fill}" stroke="${ink}" stroke-width="2"/>
+      <line x1="${x0}" y1="${y0 + h}" x2="${x0 + w}" y2="${y0}" stroke="${ink}" stroke-width="1.8"/>
+      ${T(x0 + w / 2, y0 - 8, f.w)}${T(x0 - 8, y0 + h / 2 + 5, f.h, "end")}${T(x0 + w / 2 + 10, y0 + h / 2 + 18, f.d, "start")}</svg>`;
+  }
+  return "";
+}
+
+// 通用幾何圖（數學座標，y 向上）：pts 點、seg 線段、circle/circle2 圓半徑、sector/segfill/arc 扇形/弓形/弧（角度）、
+// line 直線、ra 直角記號 [邊點, 頂點, 邊點]、sl 邊長標示 [線段, 文字, 位移倍數]、txt [x, y, 文字]
+function geoSVG(f, forPrint, W = 220) {
+  const ink = forPrint ? "#111" : "#44403c", lab = forPrint ? "#111" : "#78350f", sideC = forPrint ? "#111" : "#1d4ed8", angC = forPrint ? "#111" : "#be123c";
+  const secFill = forPrint ? "#e7e5e4" : "#fde68a", segFill = forPrint ? "#d6d3d1" : "#93c5fd";
+  const P = f.pts || {}; let all = Object.values(P).slice();
+  const R1 = Math.max(f.circle || 0, f.circle2 || 0);
+  const arcPts = (a1, a2, r = 1, n = 40) => { const o = []; for (let i = 0; i <= n; i++) { const d = (a1 + (a2 - a1) * i / n) * Math.PI / 180; o.push([r * Math.cos(d), r * Math.sin(d)]); } return o; };
+  if (R1) all.push([-R1, -R1], [R1, R1]);
+  if (f.arc) all = all.concat(arcPts(f.arc[0], f.arc[1]));
+  if (f.line) all = all.concat(f.line);
+  let x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+  const span = Math.max(x1 - x0, y1 - y0) || 1, pad = Math.max(span * 0.17, (f.sl || []).some(x => x[2] > 1) ? span * 0.26 : 0);
+  x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+  const sw = x1 - x0, sh = y1 - y0; let w = W, h = W * sh / sw; if (h > W * 1.15) { h = W * 1.15; w = h * sw / sh; }
+  const u = sw / w, X = p => p[0].toFixed(4), Y = p => (-p[1]).toFixed(4), poly = pts => pts.map(p => X(p) + "," + Y(p)).join(" ");
+  const ctr = R1 || f.arc ? [0, 0] : (() => { const v = Object.values(P); return [v.reduce((a, p) => a + p[0], 0) / v.length, v.reduce((a, p) => a + p[1], 0) / v.length]; })();
+  const st = `stroke="${ink}" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w.toFixed(0)}" height="${h.toFixed(0)}" viewBox="${x0} ${-y1} ${sw} ${sh}">`;
+  if (f.sector) s += `<polygon points="0,0 ${poly(arcPts(f.sector[0], f.sector[1]))}" fill="${secFill}" stroke="none"/>`;
+  if (f.segfill) s += `<polygon points="${poly(arcPts(f.segfill[0], f.segfill[1]))}" fill="${segFill}" stroke="none"/>`;
+  if (f.circle) s += `<circle cx="0" cy="0" r="${f.circle}" ${st}/>`;
+  if (f.circle2) s += `<circle cx="0" cy="0" r="${f.circle2}" ${st}/>`;
+  if (f.arc) s += `<polyline points="${poly(arcPts(f.arc[0], f.arc[1]))}" ${st}/>`;
+  if (f.line) s += `<line x1="${X(f.line[0])}" y1="${Y(f.line[0])}" x2="${X(f.line[1])}" y2="${Y(f.line[1])}" ${st}/>`;
+  (f.seg || []).forEach(g => { const a = P[g[0]], b = P[g[1]]; if (a && b) s += `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" ${st}/>`; });
+  (f.ra || []).forEach(([pa, pv, pb]) => {
+    const V = P[pv], A = P[pa], B = P[pb]; if (!V || !A || !B) return;
+    const n = q => { const dx = q[0] - V[0], dy = q[1] - V[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+    const e1 = n(A), e2 = n(B), k = 9 * u;
+    s += `<polyline points="${poly([[V[0] + e1[0] * k, V[1] + e1[1] * k], [V[0] + (e1[0] + e2[0]) * k, V[1] + (e1[1] + e2[1]) * k], [V[0] + e2[0] * k, V[1] + e2[1] * k]])}" stroke="${ink}" stroke-width="1.3" vector-effect="non-scaling-stroke" fill="none"/>`;
+  });
+  const fs = 15 * u, txt = (x, y, t, c, sz, it) => `<text x="${x.toFixed(4)}" y="${(-y + sz * 0.35).toFixed(4)}" font-size="${sz.toFixed(4)}" text-anchor="middle" fill="${c}" font-weight="700" font-family="Times New Roman, serif"${it ? ' font-style="italic"' : ""}>${t}</text>`;
+  Object.entries(P).forEach(([nm, p]) => {
+    s += `<circle cx="${X(p)}" cy="${Y(p)}" r="${2.2 * u}" fill="${ink}"/>`;
+    let dx = p[0] - ctr[0], dy = p[1] - ctr[1], l = Math.hypot(dx, dy); if (l < 1e-6) { dx = -0.7; dy = -0.7; l = 1; }
+    s += txt(p[0] + dx / l * 11 * u, p[1] + dy / l * 11 * u, nm, lab, fs, true);
+  });
+  (f.sl || []).forEach(([g, t, km]) => {
+    const a = P[g[0]], b = P[g[1]]; if (!a || !b) return;
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    if ((m[0] + nx - ctr[0]) ** 2 + (m[1] + ny - ctr[1]) ** 2 < (m[0] - nx - ctr[0]) ** 2 + (m[1] - ny - ctr[1]) ** 2) { nx = -nx; ny = -ny; }
+    const off = 10 * u * (km || 1); s += txt(m[0] + nx * off, m[1] + ny * off, t, sideC, fs * 0.9, false);
+  });
+  (f.txt || []).forEach(([x, y, t]) => { s += txt(x, y, t, angC, fs * 0.85, false); });
+  return s + "</svg>";
+}
+
+function renderHintQuizUI(modIdx) {
+  const MA = typeof modIdx === "number" ? modIdx : `'${modIdx}'`;
+  let html = `<div class="space-y-8" id="quiz-container">`;
+  currentModuleData.forEach((q, qIdx) => {
+    qState[qIdx] = { hintsShown: 0, selectedOption: null, answered: false, correct: false, isMistake: false };
+    html += `
+    <div class="p-6 sm:p-8 rounded-[32px] bg-white border border-stone-100 shadow-sm" id="q-block-${qIdx}">
+      <div class="flex flex-col ${q.fig && q.fig.wide ? "" : "sm:flex-row"} gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="text-lg sm:text-xl font-bold text-stone-800 mb-5 flex items-start">
+            <span class="w-9 h-9 bg-stone-100 text-stone-600 rounded-2xl text-sm font-black flex items-center justify-center mr-4 flex-shrink-0">${qIdx + 1}</span>
+            <div class="pt-1 leading-relaxed min-w-0">${q.hot ? `<span class="inline-block text-xs font-black text-orange-700 bg-orange-100 rounded-lg px-2 py-0.5 mr-2 align-middle">🔥段考常考</span>` : ""}${q.lv === 2 ? `<span class="inline-block text-xs font-black text-rose-600 bg-rose-50 rounded-lg px-2 py-0.5 mr-2 align-middle">★進階</span>` : ""}${q.q}</div>
+          </div>
+        </div>
+        ${q.fig ? `<div class="fig ${q.fig.wide ? (q.fig.t === "line" ? "w-full max-w-md" : "w-full max-w-2xl") + " mx-auto sm:mx-0 sm:pl-12" : "w-44 sm:w-48 mx-auto sm:mx-0 flex-shrink-0"}">${figSVG(q.fig, false)}</div>` : ""}
+      </div>
+      <div class="mb-5 space-y-2" id="hints-${qIdx}"></div>
+      <div class="mb-6">
+        <button onclick="showHint(${MA}, ${qIdx})" id="hint-btn-${qIdx}" class="text-sm font-bold text-amber-800 bg-amber-100 px-5 py-3 rounded-2xl hover:bg-amber-200 transition-colors">${q.hl ? "🪜 啟用鷹架" : "💡 看提示"} (0/3)</button>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        ${q.shuffled.map((o, oIdx) => `<button id="btn-${qIdx}-${oIdx}" onclick="selectHintOption(${MA}, ${qIdx}, ${oIdx})" class="opt-btn-${qIdx} text-left px-5 py-4 rounded-2xl border-2 border-stone-200 bg-stone-50 hover:border-amber-400 hover:bg-amber-50 font-medium text-stone-700 transition-colors">${o}</button>`).join("")}
+      </div>
+      <div id="feedback-${qIdx}" class="hidden"></div>
+    </div>`;
+  });
+  return html + `</div>`;
+}
+
+function showHint(modIdx, qIdx) {
+  const st = qState[qIdx]; if (st.answered || st.hintsShown >= 3) return;
+  st.hintsShown++; if (st.hintsShown === 3) st.isMistake = true;
+  updateQuestionUI(qIdx);
+}
+function updateQuestionUI(qIdx) {
+  const st = qState[qIdx], qd = currentModuleData[qIdx];
+  const box = document.getElementById(`hints-${qIdx}`);
+  const labels = qd.hl || ["第一步", "第二步", "最後一步"], ico = qd.hl ? "🪜" : "💡";
+  box.innerHTML = qd.hints.slice(0, st.hintsShown).map((h, i) => `
+    <div class="p-4 bg-amber-50 text-amber-900 rounded-2xl text-sm border-l-[6px] border-amber-400 fade-in flex items-start">
+      <span class="mr-3 font-black whitespace-nowrap">${ico} ${labels[i]}</span><span class="leading-relaxed font-medium min-w-0">${h}</span></div>`).join("")
+    + (st.answered && qd.sc ? `<div class="p-4 bg-sky-50 text-sky-900 rounded-2xl text-sm border-l-[6px] border-sky-400 fade-in"><div class="font-black mb-2">🧮 計算鷹架：選好之後，一步一步算出來</div><ol class="space-y-1.5 list-decimal pl-5 font-medium leading-relaxed">${qd.sc.map(t => `<li>${t}</li>`).join("")}</ol></div>` : "");
+  triggerKatex(box);
+  const btn = document.getElementById(`hint-btn-${qIdx}`);
+  if (st.answered || st.hintsShown >= 3) { btn.disabled = true; btn.classList.add("opacity-50", "cursor-not-allowed"); }
+  btn.textContent = qd.hl ? (st.hintsShown >= 3 ? "🪜 鷹架已全部顯示 (3/3)" : `🪜 啟用鷹架 (${st.hintsShown}/3)`) : (st.hintsShown >= 3 ? "💡 提示已全部顯示 (3/3)" : `💡 看提示 (${st.hintsShown}/3)`);
+}
+// 每題結果分成：solo 沒看提示答對／hinted 看 1～2 步答對（以上兩種＝獨立答對，計分）
+//              full 看完 3 步才答對（不計分）／wrongNo 沒看提示答錯／wrongHint 有看提示答錯
+function selectHintOption(modIdx, qIdx, oIdx) {
+  const st = qState[qIdx]; if (st.answered) return;
+  const qd = currentModuleData[qIdx], isCorrect = qd.shuffled[oIdx] === qd.correctStr;
+  const used = st.hintsShown;
+  st.answered = true; st.selectedOption = oIdx; st.correct = isCorrect; st.hintsUsed = used;
+  st.cat = isCorrect ? (used === 0 ? "solo" : used < 3 ? "hinted" : "full") : (used === 0 ? "wrongNo" : "wrongHint");
+  const indep = st.cat === "solo" || st.cat === "hinted";
+  const fb = document.getElementById(`feedback-${qIdx}`);
+  fb.classList.remove("hidden");
+  document.getElementById(`btn-${qIdx}-${oIdx}`).classList.add(isCorrect ? "btn-correct" : "btn-wrong");
+  const isReview = /^review/.test(String(modIdx));
+  let extra = "";
+  if (indep) {
+    currentModuleCorrectCount++;
+    if (isReview) { const r = promoteMistake(qd.q); extra = r === "slain" ? "💥 健忘怪物被你消滅了！這題從錯題清單移除。" : r ? `👍 移到${STAGE_INFO[r].short}，${fmtTime(nowTs() + STAGE_INFO[r].wait)} 解鎖再戰。` : ""; }
+    fb.innerHTML = `✅ 答對了！${used ? `（看了 ${used} 步提示，仍算獨立答對）` : ""}<span class="text-xs block mt-1 opacity-80">${extra || "上方已列出完整的三步驟解法，對照看看你的想法是不是一樣。"}</span>`;
+    fb.className = "mt-6 text-base font-bold text-center py-4 rounded-2xl bg-green-100 text-green-800 fade-in";
+  } else if (isCorrect) {
+    addToMistakes(modIdx, qd);
+    fb.innerHTML = `✅ 答案正確，但因為看完 3 步提示，<b>不計入得分</b>。<span class="text-xs block mt-1 opacity-80">${isReview ? "怪物逃回第一關，再練一次吧！" : "已放進錯題重練第一關。"}</span>`;
+    fb.className = "mt-6 text-base font-bold text-center py-4 rounded-2xl bg-amber-100 text-amber-800 fade-in";
+  } else {
+    addToMistakes(modIdx, qd);
+    const ci = qd.shuffled.indexOf(qd.correctStr);
+    document.getElementById(`btn-${qIdx}-${ci}`).classList.add("btn-correct");
+    fb.innerHTML = `❌ 再想想！正確答案已標示為綠色，上面有完整解題步驟。<span class="text-xs block mt-1 opacity-80">${isReview ? "怪物逃回第一關。" : "已放進錯題重練第一關。"}</span>`;
+    fb.className = "mt-6 text-base font-bold text-center py-4 rounded-2xl bg-rose-100 text-rose-800 fade-in";
+  }
+  st.hintsShown = 3; // 作答後顯示完整解題步驟（不影響計分）
+  document.querySelectorAll(`.opt-btn-${qIdx}`).forEach(b => { b.disabled = true; b.classList.remove("hover:border-amber-400", "hover:bg-amber-50"); });
+  updateQuestionUI(qIdx);
+  document.getElementById("score-badge").textContent = `獨立答對: ${currentModuleCorrectCount}/${currentModuleData.length}`;
+  checkModuleCompletion(modIdx);
+}
+function checkModuleCompletion(modIdx) {
+  if (!qState.every(s => s.answered)) return;
+  isQuizActive = false;
+  const max = currentModuleData.length, cnt = k => qState.filter(s => s.cat === k).length;
+  const rec = { solo: cnt("solo"), hinted: cnt("hinted"), full: cnt("full"), wrongNo: cnt("wrongNo"), wrongHint: cnt("wrongHint") };
+  const isReview = /^review/.test(String(modIdx));
+  if (!isReview) saveScore(modIdx, currentModuleCorrectCount);
+  const title = isReview ? `錯題重練・${STAGE_INFO[+String(modIdx).slice(-1)].short}` : appData.modules[modIdx].title;
+  const advK = currentModuleData.map((q, k) => q.lv === 2 ? k : -1).filter(k => k >= 0);
+  const advN = advK.length, advIndep = advK.filter(k => qState[k].cat === "solo" || qState[k].cat === "hinted").length;
+  const mode = isReview ? (advMode.on ? "full" : "basic") : (useBasic(modIdx) ? "basic" : "full");
+  studentHistory.push({ moduleId: modIdx, moduleTitle: title, score: currentModuleCorrectCount, maxScore: max, timestamp: Date.now(), v: 2, ...rec, mode, advN, advIndep });
+  saveLocalAll(); syncDataToCloud();
+  const p = currentModuleCorrectCount / max;
+  document.getElementById("final-msg").textContent = `完成！獨立答對 ${currentModuleCorrectCount}/${max} ${p === 1 ? "🏆 全對！" : p >= .8 ? "👍 很棒！" : "💪 再接再厲！"}`;
+  document.getElementById("final-detail").innerHTML = `沒看提示答對 <b>${rec.solo}</b>・看 1～2 步提示答對 <b>${rec.hinted}</b>・看完提示才答對 <b>${rec.full}</b>（不計分）<br>答錯：沒看提示 <b>${rec.wrongNo}</b>・有看提示 <b>${rec.wrongHint}</b>${advN ? `<br>★進階題：獨立答對 <b>${advIndep}/${advN}</b>` : (!isReview && useBasic(modIdx) ? `<br><span class="text-sky-700">基礎模式：已略過 ${appData.modules[modIdx].practice.length - max} 題 ★進階題</span>` : "")}${isReview ? `<br>👾 目前錯題：第一關 ${mistakes.filter(m => m.stage === 1).length}・第二關 ${mistakes.filter(m => m.stage === 2).length}・第三關 ${mistakes.filter(m => m.stage === 3).length}・已消滅 ${Object.keys(slain).length}` : ""}`;
+  document.getElementById("retry-footer").classList.remove("hidden");
+  const ab = document.getElementById("abandon-btn"); if (ab) ab.style.display = "none";
+  renderNav();
+}
+
+// ---------- 教師後台 ----------
+function openTeacherVerification() { closeMobileMenu(); document.getElementById("pw-error").classList.add("hidden"); document.getElementById("teacher-pw").value = ""; document.getElementById("password-modal").classList.remove("hidden"); setTimeout(() => document.getElementById("teacher-pw").focus(), 50); }
+function closePasswordModal() { document.getElementById("password-modal").classList.add("hidden"); }
+function verifyTeacherPassword() {
+  if (document.getElementById("teacher-pw").value === TEACHER_PASSWORD) { closePasswordModal(); isQuizActive = false; currentView = "teacher"; renderTeacherDashboard(); renderNav(); }
+  else document.getElementById("pw-error").classList.remove("hidden");
+}
+async function fetchAllStudentRecords() {
+  if (!db) return null;
+  const snap = await fs.getDocs(fs.collection(db, "artifacts", appId, "public", "data", COLLECTION_NAME));
+  const groups = {};
+  snap.forEach(d => { const r = d.data(); if (!r || r.mergedInto) return; const k = canonKey(r.studentSeat, r.studentName); (groups[k] = groups[k] || []).push(r); });
+  // 同一位學生如果有不同寫法的紀錄（學生尚未重新登入），先在後台合併顯示
+  const out = Object.values(groups).map(rs => rs.length === 1 ? { ...rs[0], studentSeat: normSeat(rs[0].studentSeat), studentName: normName(rs[0].studentName) } : mergeRecords(rs));
+  return out.sort((a, b) => (parseInt(a.studentSeat) || 0) - (parseInt(b.studentSeat) || 0));
+}
+function mergeRecords(rs) {
+  const out = { studentId: rs[0].studentId, studentSeat: normSeat(rs[0].studentSeat), studentName: normName(rs[0].studentName), scores: {}, scoresB: {}, advMode: null, mistakes: [], slain: {}, mistakeLog: {}, history: [], lastUpdated: 0 };
+  rs.forEach(r => {
+    ["scores", "scoresB"].forEach(f => Object.entries(r[f] || {}).forEach(([k, v]) => { const l = out[f][k]; out[f][k] = l ? { first: Math.min(l.first, v.first), best: Math.max(l.best, v.best), n: (l.n || 1) + (v.n || 1) } : v; }));
+    if (r.advMode && (!out.advMode || (r.advMode.t || 0) > (out.advMode.t || 0))) out.advMode = r.advMode;
+    Object.assign(out.slain, r.slain || {});
+    (r.mistakes || []).forEach(m => { if (!out.mistakes.some(x => x.q === m.q)) out.mistakes.push(m); });
+    Object.entries(r.mistakeLog || {}).forEach(([q, v]) => { if (!out.mistakeLog[q] || (v.count || 0) > out.mistakeLog[q].count) out.mistakeLog[q] = v; });
+    out.history.push(...(r.history || [])); out.lastUpdated = Math.max(out.lastUpdated, r.lastUpdated || 0);
+  });
+  out.history.sort((a, b) => a.timestamp - b.timestamp); out.mistakesCount = out.mistakes.length;
+  return out;
+}
+// 學生作答統計（只算改版後有細項的紀錄）
+function recStats(r, modFilter) {
+  // 沒指定單元時只統計單元測驗（不含錯題重練）
+  const hs = (r.history || []).filter(h => modFilter === undefined ? typeof h.moduleId === "number" : String(h.moduleId) === String(modFilter));
+  const v2 = hs.filter(h => h.v === 2), sum = k => v2.reduce((a, h) => a + (h[k] || 0), 0);
+  return { advN: sum("advN"), advIndep: sum("advIndep"), basicTries: hs.filter(h => h.mode === "basic").length, tries: hs.length, v2: v2.length, old: hs.length - v2.length, q: v2.reduce((a, h) => a + h.maxScore, 0), indep: sum("solo") + sum("hinted"), solo: sum("solo"), hinted: sum("hinted"), full: sum("full"), wrongNo: sum("wrongNo"), wrongHint: sum("wrongHint") };
+}
+async function renderTeacherDashboard() {
+  const main = document.getElementById("main-content");
+  main.innerHTML = `<div class="fade-in"><div class="flex flex-wrap justify-between items-center gap-3 mb-6"><h1 class="text-3xl font-black text-stone-800">👨‍🏫 教師後台</h1>
+    <div class="flex gap-2"><button onclick="openPrintSetup()" class="px-4 py-2.5 rounded-2xl bg-stone-800 text-white text-sm font-bold">🖨️ 列印學習單</button><button onclick="exitTeacherPanel()" class="px-4 py-2.5 rounded-2xl bg-stone-100 text-stone-700 text-sm font-bold">離開後台</button></div></div>
+    <div id="teacher-body" class="text-stone-500">讀取中…</div></div>`;
+  let recs = null;
+  try { recs = await fetchAllStudentRecords(); } catch (e) { console.error(e); }
+  const body = document.getElementById("teacher-body");
+  if (!recs) { body.innerHTML = `<div class="bg-amber-50 border border-amber-100 rounded-2xl p-5 text-amber-900 text-sm leading-relaxed">目前沒有連上雲端資料庫，所以看不到全班成績。請在程式最上方的「設定區」確認 Firebase 設定，並確認 Firebase 已開啟「匿名登入」。<br>學習單列印功能不需要雲端，可以直接使用。</div>`; return; }
+  allDashboardRecords = recs;
+  const mods = appData.modules;
+  const avg = mods.map((m, i) => { const v = recs.filter(r => r.scores && r.scores[i]); return v.length ? v.reduce((a, r) => a + r.scores[i].best, 0) / v.length / m.practice.length : 0; });
+  const doneCnt = mods.map((m, i) => recs.filter(r => r.scores && r.scores[i]).length);
+  const tries = mods.map((m, i) => recs.reduce((a, r) => a + recStats(r, i).tries, 0));
+  const avgB = mods.map((m, i) => { if (!unitHasAdv(i)) return null; const v = recs.filter(r => r.scoresB && r.scoresB[i]); return { p: v.length ? v.reduce((a, r) => a + r.scoresB[i].best, 0) / v.length / unitBasicMax(i) : 0, n: v.length }; });
+  const advOff = recs.filter(r => r.advMode && r.advMode.on === false);
+  const wrong = {};
+  recs.forEach(r => {
+    Object.entries(r.mistakeLog || {}).forEach(([q, v]) => { wrong[q] = wrong[q] || { modIdx: v.modIdx, n: 0, open: 0 }; wrong[q].n++; });
+    (r.mistakes || []).forEach(m => { if (wrong[m.q]) wrong[m.q].open++; });
+  });
+  classWrongList = Object.entries(wrong).map(([q, v]) => ({ q, ...v, adv: isAdvQ(q), data: findQuestionData(v.modIdx, q) })).filter(w => w.data)
+    .sort((a, b) => b.n - a.n || b.open - a.open);
+  const topWrong = classWrongList.slice(0, 10);
+  body.innerHTML = `
+    <div class="bg-sky-50 border border-sky-100 rounded-2xl px-4 py-3 text-sm text-sky-900 mb-5 leading-relaxed"><b>計分說明：</b>「獨立答對」＝答對且沒有看完 3 步提示（含只看 1～2 步）。看完 3 步提示才答對不計分，和答錯一樣會進入錯題重練。<br><span class="text-xs text-sky-700">改版前的紀錄沒有記錄提示使用情形，標示為「改版前」，只顯示當時的答對題數。</span>
+      <br><b>★進階題設定：</b>學生可以自己關閉進階題，只做基礎題；基礎模式的成績另外記錄（表格中藍色「基礎」那一行）。★進階題的獨立答對數從這次更新後開始記錄。
+      <br>目前關閉進階題的學生：<b>${advOff.length} 人</b>${advOff.length ? `（${advOff.map(r => `${escapeHtml(r.studentSeat)} 號 ${escapeHtml(r.studentName)}`).join("、")}）` : ""}</div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-${Math.min(mods.length, 4)} gap-3 mb-6">${mods.map((m, i) => `<div class="bg-white rounded-2xl border border-stone-100 p-4">
+      <div class="text-xs font-bold text-stone-400">${m.title}</div><div class="text-2xl font-black text-stone-800 mt-1">${Math.round(avg[i] * 100)}%</div>
+      <div class="h-1.5 bg-stone-100 rounded-full mt-2 overflow-hidden"><div class="h-full bg-amber-400" style="width:${avg[i] * 100}%"></div></div>
+      <div class="text-xs text-stone-400 mt-2">${avgB[i] ? "含★進階題・" : ""}平均最佳獨立答對率・${doneCnt[i]} 人完成・共練 ${tries[i]} 次</div>
+      ${avgB[i] ? `<div class="text-xs font-bold text-sky-700 mt-1">只做基礎題：平均 ${Math.round(avgB[i].p * 100)}%・${avgB[i].n} 人</div>` : ""}</div>`).join("")}</div>
+    <div class="bg-white rounded-2xl border border-stone-100 p-5 mb-6">
+      <div class="font-black text-stone-800 mb-1">全班最常錯的題目</div>
+      <div class="text-xs text-stone-400 mb-4">依「曾答錯或看完 3 步提示」的人數排序；括號內為目前還沒消滅的人數。共 ${classWrongList.length} 題有人錯過。</div>
+      ${topWrong.length ? `<ol class="space-y-2 text-sm text-stone-700 mb-5">${topWrong.map((w, k) => `<li class="flex gap-3 items-start"><span class="w-5 text-stone-400 font-bold tabular-nums">${k + 1}.</span><span class="font-black text-rose-600 whitespace-nowrap tabular-nums">${w.n} 人<span class="text-xs text-stone-400 font-bold">（${w.open}）</span></span><span class="text-stone-400 whitespace-nowrap">${mods[w.modIdx].title.split(" ")[0]}</span>${w.adv ? `<span class="text-[11px] font-black text-rose-600 bg-rose-50 rounded-lg px-1.5 py-0.5 whitespace-nowrap">★進階</span>` : ""}<span class="min-w-0">${w.q}</span></li>`).join("")}</ol>
+      <div class="bg-stone-50 rounded-2xl p-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-stone-700">
+        <label class="flex items-center gap-2 font-bold">題數
+          <select id="cw-count" class="border-2 border-stone-200 rounded-xl px-2 py-1.5 bg-white">
+            ${[5, 10, 15, 20].filter(n => n < classWrongList.length).map(n => `<option value="${n}" ${n === 10 ? "selected" : ""}>前 ${n} 題</option>`).join("")}
+            <option value="all" ${classWrongList.length <= 10 ? "selected" : ""}>全部 ${classWrongList.length} 題</option></select></label>
+        <span class="flex items-center gap-3 font-bold">版本
+          ${["A", "B", "C"].map(v => `<label class="flex items-center gap-1 font-normal"><input type="radio" name="cw-ver" value="${v}" ${v === "B" ? "checked" : ""}>${v}</label>`).join("")}</span>
+        <label class="flex items-center gap-2 font-bold">題型 <select id="cw-lv" class="border-2 border-stone-200 rounded-xl px-2 py-1.5 bg-white"><option value="all">全部</option><option value="1">只印一般題（${classWrongList.filter(w => !w.adv).length}）</option><option value="2">只印★進階題（${classWrongList.filter(w => w.adv).length}）</option></select></label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="cw-opts"> 附選項</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="cw-key" checked> 附解答頁（含答錯人數）</label>
+        <button onclick="printClassMistakes()" class="ml-auto px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold">🖨️ 列印全班常錯題學習單</button>
+      </div>` : `<div class="text-sm text-stone-500">目前還沒有學生答錯，等學生作答後這裡會自動統計。</div>`}
+    </div>
+    <div class="flex flex-wrap gap-3 items-center mb-3"><div class="font-black text-stone-800">學生列表（${recs.length} 人）</div>
+      <input id="t-filter" oninput="filterTeacherStudents()" class="border-2 border-stone-200 rounded-xl px-3 py-1.5 text-sm" placeholder="搜尋座號或姓名">
+      <span class="text-xs text-stone-400">點學生看每一次的作答明細、錯題與列印個人錯題單</span></div>
+    <div class="overflow-x-auto bg-white rounded-2xl border border-stone-100"><table class="w-full text-sm"><thead class="bg-stone-50 text-stone-500 text-xs"><tr>
+      <th class="text-left px-4 py-3 sticky left-0 bg-stone-50">學生</th>${mods.map(m => `<th class="px-3 py-3 whitespace-nowrap">${m.title.split(" ")[0]}<span class="block text-[10px] font-normal">嘗試／首次／最佳</span></th>`).join("")}
+      <th class="px-3 py-3 whitespace-nowrap">獨立答對<span class="block text-[10px] font-normal">（改版後累計）</span></th>
+      <th class="px-3 py-3 whitespace-nowrap">看完提示<br>才答對</th>
+      <th class="px-3 py-3 whitespace-nowrap">答錯<span class="block text-[10px] font-normal">沒看提示／有看</span></th>
+      <th class="px-3 py-3 whitespace-nowrap">★進階題<span class="block text-[10px] font-normal">設定・獨立答對</span></th>
+      <th class="px-3 py-3 whitespace-nowrap">目前錯題<span class="block text-[10px] font-normal">一般（一／二／三關）・★進階</span></th>
+      <th class="px-3 py-3 whitespace-nowrap">已消滅</th>
+      <th class="px-3 py-3 whitespace-nowrap">最後更新</th></tr></thead>
+      <tbody id="t-rows"></tbody></table></div>
+    <div id="t-detail" class="mt-6"></div>`;
+  displayTeacherStudentList(recs);
+  triggerKatex(body);
+}
+function displayTeacherStudentList(list) {
+  const mods = appData.modules;
+  document.getElementById("t-rows").innerHTML = list.map(r => {
+    const S = recStats(r), all = (r.mistakes || []).map(normMistake), ms = all.filter(m => !isAdvQ(m.q)), nAdv = all.length - ms.length, stg = s => ms.filter(m => m.stage === s).length;
+    const off = r.advMode && r.advMode.on === false;
+    return `<tr class="border-t border-stone-100 hover:bg-amber-50 cursor-pointer" onclick="selectTeacherStudent('${escapeHtml(r.studentId)}')">
+    <td class="px-4 py-3 font-bold text-stone-700 whitespace-nowrap sticky left-0 bg-white">${escapeHtml(r.studentSeat)} 號 ${escapeHtml(r.studentName)}</td>
+    ${mods.map((m, i) => { const s = r.scores && r.scores[i], n = recStats(r, i).tries || (s ? s.n || 1 : 0); const sb = r.scoresB && r.scoresB[i]; return `<td class="px-3 py-3 text-center tabular-nums whitespace-nowrap ${s && s.best / m.practice.length < .6 ? "text-rose-600 font-bold" : "text-stone-600"}">${s ? `<span class="text-stone-400">${n} 次・</span>${s.first}／${s.best}${s.v === 2 ? "" : `<span class="block text-[10px] text-stone-400 font-normal">改版前</span>`}` : (sb ? "" : "—")}${sb ? `<span class="block text-[11px] font-bold text-sky-700">基礎 ${sb.n || 1} 次・${sb.first}／${sb.best}</span>` : ""}</td>`; }).join("")}
+    <td class="px-3 py-3 text-center tabular-nums">${S.v2 ? `<b class="text-emerald-700">${S.indep}</b>/${S.q}` : "—"}</td>
+    <td class="px-3 py-3 text-center tabular-nums text-amber-700">${S.v2 ? S.full : "—"}</td>
+    <td class="px-3 py-3 text-center tabular-nums text-rose-600 whitespace-nowrap">${S.v2 ? `${S.wrongNo}／${S.wrongHint}` : "—"}</td>
+    <td class="px-3 py-3 text-center whitespace-nowrap"><span class="text-[11px] font-black rounded-lg px-2 py-0.5 ${off ? "bg-sky-100 text-sky-700" : "bg-rose-50 text-rose-600"}">${off ? "關閉" : "開啟"}</span><span class="block text-xs tabular-nums mt-1 ${S.advN ? "text-stone-600" : "text-stone-400"}">${S.advN ? `${S.advIndep}/${S.advN}` : "還沒做過"}</span></td>
+    <td class="px-3 py-3 text-center tabular-nums whitespace-nowrap">${ms.length ? `${stg(1)}／${stg(2)}／${stg(3)}` : "0"}<span class="text-rose-600 font-bold">・★${nAdv}</span></td>
+    <td class="px-3 py-3 text-center tabular-nums text-emerald-700">${Object.keys(r.slain || {}).length}</td>
+    <td class="px-3 py-3 text-xs text-stone-400 whitespace-nowrap">${r.lastUpdated ? new Date(r.lastUpdated).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : ""}</td></tr>`; }).join("");
+}
+function filterTeacherStudents() { const k = document.getElementById("t-filter").value.trim(); displayTeacherStudentList(allDashboardRecords.filter(r => !k || String(r.studentSeat).includes(k) || (r.studentName || "").includes(k))); }
+function selectTeacherStudent(id) {
+  const r = allDashboardRecords.find(x => x.studentId === id); if (!r) return;
+  const mods = appData.modules, S = recStats(r), t = nowTs();
+  const hist = (r.history || []).slice().reverse();
+  const ms = (r.mistakes || []).map(normMistake).filter(m => findQuestionData(m.modIdx, m.q)).sort((a, b) => a.stage - b.stage || a.due - b.due);
+  const msN = ms.filter(m => !isAdvQ(m.q)), msA = ms.filter(m => isAdvQ(m.q)), off = r.advMode && r.advMode.on === false;
+  const mItem = m => `<li class="flex gap-2 items-start"><span class="text-[11px] font-black rounded-lg px-2 py-0.5 whitespace-nowrap ${m.stage === 1 ? "bg-rose-100 text-rose-700" : m.stage === 2 ? "bg-amber-100 text-amber-700" : "bg-violet-100 text-violet-700"}">${STAGE_INFO[m.stage].short}${m.due > t ? `・${fmtTime(m.due)} 解鎖` : ""}</span><span class="text-xs text-stone-400 whitespace-nowrap mt-0.5">${(mods[m.modIdx] || {}).title || ""}</span><span class="min-w-0">${m.q}</span></li>`;
+  const cell = (v, c = "") => `<td class="px-2 py-2 text-center tabular-nums ${c}">${v}</td>`;
+  const el = document.getElementById("t-detail");
+  el.innerHTML = `<div class="bg-white rounded-2xl border border-stone-100 p-5 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-3"><div class="font-black text-stone-800 text-xl">${escapeHtml(r.studentSeat)} 號 ${escapeHtml(r.studentName)}</div>
+      <div class="text-sm text-stone-500">共作答 <b>${S.tries}</b> 次${S.old ? `（改版前 ${S.old} 次）` : ""}・改版後獨立答對 <b class="text-emerald-700">${S.indep}/${S.q}</b>（沒看提示 ${S.solo}、看 1～2 步 ${S.hinted}）・看完提示才答對 <b class="text-amber-700">${S.full}</b>・答錯 <b class="text-rose-600">沒看提示 ${S.wrongNo}／有看提示 ${S.wrongHint}</b>
+      <br>★進階題設定：<b class="${off ? "text-sky-700" : "text-rose-600"}">${off ? "關閉（只做基礎題）" : "開啟"}</b>・★進階題獨立答對 <b>${S.advN ? `${S.advIndep}/${S.advN}` : "還沒做過"}</b>・只做基礎題 <b>${S.basicTries}</b> 次</div></div>
+    <div>
+      <div class="font-bold text-stone-700 mb-2">📋 每一次的作答紀錄</div>
+      <div class="overflow-x-auto max-h-96 overflow-y-auto border border-stone-100 rounded-xl"><table class="w-full text-sm"><thead class="bg-stone-50 text-stone-500 text-xs sticky top-0"><tr>
+        <th class="text-left px-3 py-2">時間</th><th class="text-left px-3 py-2">單元</th><th class="px-2 py-2">獨立答對<br><span class="font-normal">（得分）</span></th><th class="px-2 py-2">其中看<br>1～2 步</th><th class="px-2 py-2">看完提示<br>才答對</th><th class="px-2 py-2">答錯<br>沒看提示</th><th class="px-2 py-2">答錯<br>有看提示</th><th class="px-2 py-2">模式</th><th class="px-2 py-2">★進階<br>獨立答對</th></tr></thead>
+        <tbody>${hist.map(h => `<tr class="border-t border-stone-100"><td class="px-3 py-2 whitespace-nowrap text-stone-500 tabular-nums">${fmtTime(h.timestamp)}</td><td class="px-3 py-2 whitespace-nowrap">${escapeHtml(h.moduleTitle)}</td>
+          ${h.v === 2 ? cell(`<b>${h.score}</b>/${h.maxScore}`, "text-emerald-700") + cell(h.hinted) + cell(h.full, "text-amber-700") + cell(h.wrongNo, "text-rose-600") + cell(h.wrongHint, "text-rose-600") + cell(h.mode === "basic" ? `<span class="text-sky-700 font-bold">基礎</span>` : h.mode === "full" ? "含進階" : "—") + cell(h.advN ? `${h.advIndep}/${h.advN}` : h.mode === "basic" ? "略過" : "—", "text-rose-600")
+          : `<td class="px-2 py-2 text-center tabular-nums text-stone-500">${h.score}/${h.maxScore}</td><td colspan="6" class="px-2 py-2 text-center text-xs text-stone-400">改版前紀錄（答對題數含看完提示，無細項）</td>`}</tr>`).join("") || `<tr><td colspan="9" class="px-3 py-4 text-center text-stone-400">尚無紀錄</td></tr>`}</tbody></table></div>
+    </div>
+    <div>
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-2"><div class="font-bold text-stone-700">👾 目前錯題（${ms.length} 題）・已消滅 ${Object.keys(r.slain || {}).length} 隻</div></div>
+      ${ms.length ? `<div class="grid lg:grid-cols-2 gap-4 mb-4">
+        <div><div class="text-sm font-black text-stone-600 mb-2">一般題（${msN.length}）</div>${msN.length ? `<ul class="text-sm space-y-2 text-stone-700">${msN.map(mItem).join("")}</ul>` : `<div class="text-sm text-stone-400">沒有</div>`}</div>
+        <div><div class="text-sm font-black text-rose-600 mb-2">★進階題（${msA.length}）${off && msA.length ? `<span class="text-xs font-bold text-sky-700">・學生已關閉進階題，暫時不會練到</span>` : ""}</div>${msA.length ? `<ul class="text-sm space-y-2 text-stone-700">${msA.map(mItem).join("")}</ul>` : `<div class="text-sm text-stone-400">沒有</div>`}</div></div>
+      <div class="bg-stone-50 rounded-2xl p-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-stone-700">
+        <span class="font-bold">🖨️ 列印個人錯題單</span>
+        <span class="flex items-center gap-3">版本 ${["A", "B", "C"].map(v => `<label class="flex items-center gap-1"><input type="radio" name="pm-ver" value="${v}" ${v === "B" ? "checked" : ""}>${v}</label>`).join("")}</span>
+        <label class="flex items-center gap-2">範圍 <select id="pm-stage" class="border-2 border-stone-200 rounded-xl px-2 py-1 bg-white"><option value="all">全部錯題</option><option value="1">只印第一關</option><option value="2">只印第二關</option><option value="3">只印第三關</option></select></label>
+        <label class="flex items-center gap-2">題型 <select id="pm-lv" class="border-2 border-stone-200 rounded-xl px-2 py-1 bg-white"><option value="all">一般＋★進階</option><option value="1">只印一般題</option><option value="2">只印★進階題</option></select></label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="pm-opts"> 附選項</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="pm-key" checked> 附解答頁</label>
+        <button onclick="printStudentMistakes('${escapeHtml(r.studentId)}')" class="ml-auto px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold">預覽個人錯題單</button>
+      </div>` : `<div class="text-sm text-stone-500">目前沒有錯題。</div>`}
+    </div></div>`;
+  triggerKatex(el); el.scrollIntoView({ behavior: "smooth" });
+}
+function printStudentMistakes(id) {
+  const r = allDashboardRecords.find(x => x.studentId === id); if (!r) return;
+  const ver = document.querySelector('input[name="pm-ver"]:checked').value, sf = document.getElementById("pm-stage").value;
+  const lf = (document.getElementById("pm-lv") || {}).value || "all";
+  const ms = (r.mistakes || []).map(normMistake).filter(m => sf === "all" || m.stage === +sf).filter(m => lf === "all" || (lf === "2") === isAdvQ(m.q)).filter(m => findQuestionData(m.modIdx, m.q)).sort((a, b) => a.modIdx - b.modIdx);
+  if (!ms.length) { alert("這個範圍沒有錯題。"); return; }
+  const items = ms.map(m => ({ q: findQuestionData(m.modIdx, m.q), unit: appData.modules[m.modIdx].title, unitTag: appData.modules[m.modIdx].title.split(" ")[0] }));
+  const who = `${String(r.studentSeat).padStart(2, "0")} 號 ${r.studentName}`;
+  renderSheets([{ title: `${escapeHtml(who)}　個人錯題練習單`, subtitle: `${SITE_LABEL}・${sf === "all" ? "目前所有錯題" : STAGE_INFO[+sf].name}${lf === "all" ? "" : lf === "2" ? "・★進階題" : "・一般題"}・共 ${items.length} 題（${new Date().toLocaleDateString("zh-TW")}）`, items }], ver,
+    document.getElementById("pm-opts").checked, document.getElementById("pm-key").checked, `${who} 個人錯題 ${items.length} 題`);
+}
+function exitTeacherPanel() { if (studentName) { currentView = "overview"; renderOverview(); renderNav(); } else renderNameEntry(); }
+
+// ---------- 列印學習單 ----------
+function openPrintSetup(only, ver) {
+  const sel = only === undefined ? null : [].concat(only);
+  if (isQuizActive && only === undefined) {/* 可直接列印，不影響作答 */}
+  closeMobileMenu();
+  const box = document.getElementById("ps-units");
+  box.innerHTML = appData.modules.map((m, i) => `<label class="flex items-center gap-2 p-3 rounded-2xl border-2 border-stone-200 cursor-pointer text-sm font-bold text-stone-700 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+    <input type="checkbox" value="${i}" class="ps-unit" ${!sel || sel.includes(i) ? "checked" : ""}> ${m.title}</label>`).join("");
+  if (ver) document.querySelector(`input[name="ps-ver"][value="${ver}"]`).checked = true;
+  document.getElementById("ps-error").classList.add("hidden");
+  document.getElementById("print-setup").classList.remove("hidden");
+}
+function closePrintSetup() { document.getElementById("print-setup").classList.add("hidden"); }
+function closeWorksheet() { document.getElementById("print-overlay").classList.add("hidden"); document.body.style.overflow = ""; }
+
+const VERSION_INFO = {
+  A: { name: "A 版", guide: "請在作答區寫出完整的計算過程，最後把答案寫在「答：」後面。", work: 38 },
+  B: { name: "B 版", guide: "每題都有「第一步」提示，先照著提示起頭，再自己完成後面的計算。", work: 32 },
+  C: { name: "C 版", guide: "每題都有「第一步」和「第二步」提示，照著步驟做，最後一步請自己完成並寫出答案。", work: 22 }
+};
+function buildWorksheet() {
+  const units = [...document.querySelectorAll(".ps-unit:checked")].map(e => +e.value);
+  if (!units.length) { document.getElementById("ps-error").classList.remove("hidden"); return; }
+  const ver = document.querySelector('input[name="ps-ver"]:checked').value;
+  const withAdv = document.getElementById("ps-adv").checked, onlyHot = document.getElementById("ps-hot").checked;
+  const groups = units.map(mi => { const m = appData.modules[mi]; return { title: `${m.title}　單元學習單`, subtitle: `九年級數學・${m.subtitle}`, items: m.practice.filter(q => (withAdv || q.lv !== 2) && (!onlyHot || q.hot)).map(q => ({ q, unit: m.title })) }; }).filter(g => g.items.length);
+  if (!groups.length) { alert("選的單元沒有 🔥段考常考題，請多選幾個單元，或取消「只印段考常考題」。"); return; }
+  closePrintSetup();
+  renderSheets(groups, ver, document.getElementById("ps-opts").checked, document.getElementById("ps-key").checked, units.map(i => appData.modules[i].title.split(" ")[0]).join("、"));
+}
+
+// groups: [{ title, subtitle, items: [{ q, unit, wrongN?, unitTag? }] }]
+function renderSheets(groups, ver, withOpts, withKey, summary) {
+  const vi = VERSION_INFO[ver];
+  const nh = ver === "A" ? 0 : ver === "B" ? 1 : 2;
+  const stepNames = ["第一步", "第二步"];
+  const letters = ["(A)", "(B)", "(C)", "(D)"];
+  const hasWrong = groups.some(g => g.items.some(it => it.wrongN !== undefined));
+  let html = "", keyRows = [];
+  groups.forEach(g => {
+    const body = g.items.map((it, n) => {
+      const q = it.q;
+      const ordered = withOpts ? seededShuffle(q.options, q.q) : null; // 選項順序以題目為種子，每次列印都一樣
+      keyRows.push({ unit: it.unit, n: n + 1, ans: ordered ? `${letters[ordered.indexOf(q.correctStr)]} ${q.correctStr}` : q.correctStr, how: q.hints[2], wrongN: it.wrongN });
+      return `<div class="pq ${q.fig && !q.fig.wide ? "pq-g" : ""}"><div class="pq-main">
+        <div class="pq-head"><span class="pq-no">${n + 1}.</span><div>${it.unitTag ? `<span class="pq-adv" style="margin:0 6px 0 0">${it.unitTag}</span>` : ""}${q.q}${q.hot ? `<span class="pq-adv">常考</span>` : ""}${q.lv === 2 ? `<span class="pq-adv">★進階</span>` : ""}</div></div>
+        ${q.fig && q.fig.wide ? `<div class="pq-wfig">${figSVG(q.fig, true)}</div>` : ""}
+        ${ordered ? `<div class="pq-opts">${ordered.map((o, k) => `<span>${letters[k]} ${o}</span>`).join("")}</div>` : ""}
+        ${q.hints.slice(0, nh).map((h, k) => `<div class="pq-hint"><b>${stepNames[k]}</b>${h}</div>`).join("")}
+        <div class="pq-work" style="height:${q.fig && vi.work < 30 ? 30 : vi.work}mm">${ver === "C" ? `<span style="font-size:10pt;color:#555">最後一步：</span>` : ""}<div class="ans">答：<span>&nbsp;</span></div></div>
+      </div>${q.fig && !q.fig.wide ? `<div class="pq-fig">${figSVG(q.fig, true)}</div>` : ""}</div>`;
+    }).join("");
+    html += `<section class="sheet">
+      <div class="sheet-head">
+        <div><div class="sheet-title">${g.title}<span class="ver-tag">${vi.name}</span></div>
+        <div class="sheet-sub">${g.subtitle}</div></div>
+        <div class="sheet-fields">班級 <span></span> 座號 <span style="min-width:10mm"></span> 姓名 <span style="min-width:26mm"></span></div>
+      </div>
+      <div class="sheet-guide">📝 ${vi.guide}${withOpts ? "（請把選項代號寫在「答：」後面）" : ""}</div>
+      ${body}
+    </section>`;
+  });
+  if (withKey) {
+    html += `<section class="sheet"><div class="sheet-head"><div><div class="sheet-title">解答（教師用）<span class="ver-tag">${vi.name}</span></div><div class="sheet-sub">關鍵步驟即網站上的第 3 個提示${hasWrong ? "；「答錯人數」為曾答錯（或用完提示）的學生數" : ""}</div></div></div>
+      <table class="key-table"><thead><tr><th style="width:16%">單元</th><th style="width:6%">題</th>${hasWrong ? `<th style="width:9%">答錯人數</th>` : ""}<th style="width:28%">答案</th><th>關鍵步驟</th></tr></thead><tbody>
+      ${keyRows.map(r => `<tr><td>${r.unit}</td><td>${r.n}</td>${hasWrong ? `<td>${r.wrongN ?? ""} 人</td>` : ""}<td>${r.ans}</td><td>${r.how}</td></tr>`).join("")}</tbody></table></section>`;
+  }
+  const root = document.getElementById("print-root");
+  root.innerHTML = html;
+  document.getElementById("print-summary").textContent = `學習單預覽｜${vi.name}｜${summary}`;
+  document.getElementById("print-overlay").classList.remove("hidden");
+  document.getElementById("print-overlay").scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  triggerKatex(root);
+}
+
+// ---------- 教師：列印全班常錯題 ----------
+let classWrongList = [];
+function printClassMistakes() {
+  const nSel = document.getElementById("cw-count").value;
+  const ver = document.querySelector('input[name="cw-ver"]:checked').value;
+  const lvSel = (document.getElementById("cw-lv") || {}).value || "all";
+  const pool = classWrongList.filter(w => lvSel === "all" || (lvSel === "2") === w.adv);
+  const list = nSel === "all" ? pool : pool.slice(0, +nSel);
+  if (!list.length) { alert("這個題型目前沒有人錯過。"); return; }
+  if (!list.length) return;
+  const items = list.map(w => ({ q: w.data, unit: appData.modules[w.modIdx].title, unitTag: appData.modules[w.modIdx].title.split(" ")[0], wrongN: w.n }));
+  const today = new Date().toLocaleDateString("zh-TW");
+  renderSheets([{ title: "全班常錯題　補強學習單", subtitle: `九年級數學 3-1～3-2・依全班作答紀錄統計最常錯的 ${items.length} 題（${today}）`, items }], ver,
+    document.getElementById("cw-opts").checked, document.getElementById("cw-key").checked, `全班常錯題 ${items.length} 題`);
+}
+
+function seededShuffle(arr, seedStr) {
+  let h = 2166136261; for (const c of seedStr) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a;
+}
+
+// ---------- 錯題重練：消滅健忘怪物 ----------
+function renderReviewHub() {
+  isQuizActive = false;
+  const AM = activeMistakes(), advHidden = mistakes.length - AM.length;
+  const t = nowTs(), b = stageBuckets(AM, t), killed = Object.keys(slain).length;
+  const card = s => {
+    const I = STAGE_INFO[s], r = b[s].ready.length, l = b[s].locked.length;
+    const c = { rose: ["bg-rose-50", "border-rose-200", "text-rose-700", "bg-rose-500"], amber: ["bg-amber-50", "border-amber-200", "text-amber-700", "bg-amber-500"], violet: ["bg-violet-50", "border-violet-200", "text-violet-700", "bg-violet-500"] }[I.color];
+    return `<section class="rounded-[28px] border-2 ${c[1]} ${c[0]} p-5 flex flex-col">
+      <div class="flex items-center gap-3"><span class="text-4xl">${I.icon}</span><div><div class="font-black ${c[2]} text-lg">${I.name}</div>
+        <div class="text-xs text-stone-500">${s === 1 ? "答錯的題目先來這裡，答對就移到第二關" : s === 2 ? "從第一關答對後，等 2 天才解鎖" : "第二關答對後，等 5 天才解鎖；答對就消滅怪物"}</div></div></div>
+      <div class="flex gap-3 mt-4 text-center">
+        <div class="flex-1 bg-white rounded-2xl py-3"><div class="text-[11px] font-bold text-stone-400">可以挑戰</div><div class="text-3xl font-black ${c[2]} tabular-nums">${r}</div></div>
+        <div class="flex-1 bg-white rounded-2xl py-3"><div class="text-[11px] font-bold text-stone-400">還沒解鎖</div><div class="text-3xl font-black text-stone-400 tabular-nums">${l}</div></div>
+      </div>
+      ${r + l ? (() => { const all = b[s].ready.concat(b[s].locked), na = all.filter(m => isAdvQ(m.q)).length; return `<div class="mt-2 text-xs font-bold text-stone-500 text-center">一般題 ${all.length - na}${advMode.on ? `・<span class="text-rose-600">★進階 ${na}</span>` : ""}</div>`; })() : ""}
+      ${l ? `<div class="mt-3 text-xs text-stone-500 space-y-1 max-h-28 overflow-y-auto">${b[s].locked.slice(0, 6).map(m => `<div class="flex justify-between gap-2"><span class="truncate">🔒 ${escapeHtml((appData.modules[m.modIdx] || {}).title || "")}</span><span class="whitespace-nowrap tabular-nums">${fmtTime(m.due)}（${fmtLeft(m.due - t)}）</span></div>`).join("")}${l > 6 ? `<div>……還有 ${l - 6} 題</div>` : ""}</div>` : ""}
+      <button ${r ? `onclick="switchView('review${s}')"` : "disabled"} class="mt-4 py-3 rounded-2xl font-black text-white ${r ? c[3] + " hover:opacity-90" : "bg-stone-300 cursor-not-allowed"}">${r ? `開始${I.short}（${r} 題）` : l ? `等待解鎖中` : "目前沒有題目"}</button>
+    </section>`;
+  };
+  document.getElementById("main-content").innerHTML = `
+  <div class="fade-in space-y-6">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+      <div><h1 class="text-3xl sm:text-4xl font-black text-stone-800">👾 錯題重練：消滅健忘怪物</h1>
+        <p class="text-stone-500 mt-2 leading-relaxed">每一題錯題都是一隻健忘怪物。要在<b>當下、兩天後、五天後</b>都獨立答對（沒看完 3 步提示），才能真正消滅牠！<br><span class="text-sm">任何一關答錯或看完提示，怪物會逃回第一關。</span></p></div>
+      <div class="bg-emerald-500 text-white rounded-[24px] px-6 py-4 text-center flex-shrink-0"><div class="text-xs font-black opacity-90">已消滅健忘怪物</div><div class="text-4xl font-black tabular-nums">🏆 ${killed}</div></div>
+    </div>
+    ${advHidden ? `<div class="rounded-2xl bg-sky-50 border border-sky-100 px-5 py-3 text-sm text-sky-800 font-bold flex flex-wrap items-center gap-3">你關閉了進階題，另有 ${advHidden} 題 ★進階錯題先收起來（不會消失）。<button onclick="setAdvMode(true)" class="underline">打開進階題來挑戰</button></div>` : ""}
+    <div class="grid md:grid-cols-3 gap-4">${card(1)}${card(2)}${card(3)}</div>
+    ${!AM.length ? `<div class="text-center py-6 text-stone-500 font-bold">🎉 目前沒有錯題！繼續挑戰各單元吧。</div>` : ""}
+    <div class="text-center"><button onclick="switchView('overview')" class="px-6 py-3 rounded-2xl bg-stone-100 font-bold text-stone-700">回總覽</button></div>
+  </div>`;
+}
+
+function monsterPanel() {
+  const AM = activeMistakes(), t = nowTs(), b = stageBuckets(AM, t), killed = Object.keys(slain).length;
+  if (!AM.length && !killed) return "";
+  const nextLock = [1, 2, 3].flatMap(s => b[s].locked).sort((x, y) => x.due - y.due)[0];
+  const cell = s => `<div class="bg-white rounded-2xl px-3 py-3 text-center"><div class="text-2xl">${STAGE_INFO[s].icon}</div><div class="text-xs font-black text-stone-500 mt-1">${STAGE_INFO[s].short}</div><div class="text-xl font-black text-stone-800 tabular-nums">${b[s].ready.length + b[s].locked.length}</div><div class="text-[11px] ${b[s].ready.length ? "text-rose-600 font-bold" : "text-stone-400"}">${b[s].ready.length ? `可挑戰 ${b[s].ready.length}` : b[s].locked.length ? "鎖定中" : "—"}</div></div>`;
+  return `<section class="rounded-[36px] bg-rose-50 border border-rose-100 p-6 sm:p-8">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 class="text-2xl font-black text-rose-900 flex items-center gap-3"><span>👾</span>消滅健忘怪物</h2>
+      <div class="text-sm font-bold text-emerald-700 bg-white rounded-2xl px-4 py-2">🏆 已消滅 ${killed} 隻</div></div>
+    <p class="text-sm text-rose-900/80 mb-4">錯題要在當下、2 天後、5 天後都獨立答對，才算真正記住。${nextLock ? `下一隻怪物 ${fmtTime(nextLock.due)} 解鎖（${fmtLeft(nextLock.due - t)}）。` : ""}</p>
+    <div class="grid grid-cols-3 gap-3 max-w-xl">${cell(1)}${cell(2)}${cell(3)}</div>
+    <button onclick="switchView('review')" class="mt-5 px-5 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold">前往錯題重練區 →</button>
+  </section>`;
+}
+
+// ---------- 啟動 ----------
+window.addEventListener("beforeunload", e => { if (isQuizActive) { e.preventDefault(); e.returnValue = ""; } });
+(function boot() {
+  const cur = lsGet(LS_PREFIX + "current_student", null);
+  if (cur && cur.seat && cur.name) { studentSeat = normSeat(cur.seat) || cur.seat; studentName = normName(cur.name) || cur.name; migrateLocal(cur.seat, cur.name); loadLocal(); renderOverview(); renderNav(); }
+  else renderNameEntry();
+  initFirebase();
+})();
+</script>
+</body>
+</html>
