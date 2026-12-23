@@ -430,7 +430,7 @@ const appData = {
 
 // ---------- 學生狀態 ----------
 let studentSeat = "", studentName = "";
-let scores = {}, mistakes = [], mistakeLog = {}, studentHistory = [];
+let scores = {}, scoresB = {}, advMode = { on: true, t: 0 }, mistakes = [], mistakeLog = {}, studentHistory = [];   // scoresB：只做基礎題（關閉進階題）時的成績；advMode：學生的進階題設定
 let currentView = "overview", currentModuleData = [], currentModuleCorrectCount = 0, qState = [], isQuizActive = false, pendingView = null;
 let allDashboardRecords = [];
 
@@ -445,7 +445,7 @@ function getStudentId() { return canonKey(studentSeat, studentName); }
 function migrateLocal(rawSeat, rawName) {
   const oldId = `${String(rawSeat).trim()}_${String(rawName).trim()}`, id = getStudentId();
   if (oldId === id) return;
-  ["scores_", "mistakes_", "mistakelog_", "history_", "slain_"].forEach(k => {
+  ["scores_", "scoresB_", "adv_", "mistakes_", "mistakelog_", "history_", "slain_"].forEach(k => {
     const old = lsGet(LS_PREFIX + k + oldId, null); if (old === null) return;
     if (lsGet(LS_PREFIX + k + id, null) === null) lsSet(LS_PREFIX + k + id, old);
   });
@@ -471,6 +471,8 @@ function findQuestionData(modIdx, qText) { const m = appData.modules[modIdx]; re
 function loadLocal() {
   const id = getStudentId();
   scores = lsGet(LS_PREFIX + "scores_" + id, {});
+  scoresB = lsGet(LS_PREFIX + "scoresB_" + id, {});
+  advMode = lsGet(LS_PREFIX + "adv_" + id, { on: true, t: 0 });
   mistakes = lsGet(LS_PREFIX + "mistakes_" + id, []).filter(m => findQuestionData(m.modIdx, m.q)).map(normMistake);
   mistakeLog = lsGet(LS_PREFIX + "mistakelog_" + id, {});
   studentHistory = lsGet(LS_PREFIX + "history_" + id, []);
@@ -482,6 +484,8 @@ let slain = {};   // 已消滅的健忘怪物：{ 題目: 消滅時間 }，也�
 function saveLocalAll() {
   const id = getStudentId();
   lsSet(LS_PREFIX + "scores_" + id, scores);
+  lsSet(LS_PREFIX + "scoresB_" + id, scoresB);
+  lsSet(LS_PREFIX + "adv_" + id, advMode);
   lsSet(LS_PREFIX + "mistakes_" + id, mistakes);
   lsSet(LS_PREFIX + "mistakelog_" + id, mistakeLog);
   lsSet(LS_PREFIX + "history_" + id, studentHistory);
@@ -506,12 +510,14 @@ async function initFirebase() {
 }
 function studentDocRef(id) { return fs.doc(db, "artifacts", appId, "public", "data", COLLECTION_NAME, id); }
 function mergeCloudIntoLocal(c) {
-  if (c.scores) for (const k in c.scores) {
-    const l = scores[k], r = c.scores[k];
-    if (!l) scores[k] = r;
-    else if ((l.v === 2) !== (r.v === 2)) { const nw = l.v === 2 ? l : r; scores[k] = { ...nw, n: Math.max(l.n || 1, r.n || 1) }; }
-    else scores[k] = { ...l, first: l.first ?? r.first, best: Math.max(l.best || 0, r.best || 0), n: Math.max(l.n || 0, r.n || 0) };
-  }
+  const mergeS = (M, src) => { if (src) for (const k in src) {
+    const l = M[k], r = src[k];
+    if (!l) M[k] = r;
+    else if ((l.v === 2) !== (r.v === 2)) { const nw = l.v === 2 ? l : r; M[k] = { ...nw, n: Math.max(l.n || 1, r.n || 1) }; }
+    else M[k] = { ...l, first: l.first ?? r.first, best: Math.max(l.best || 0, r.best || 0), n: Math.max(l.n || 0, r.n || 0) };
+  } };
+  mergeS(scores, c.scores); mergeS(scoresB, c.scoresB);
+  if (c.advMode && (c.advMode.t || 0) > (advMode.t || 0)) advMode = { on: c.advMode.on !== false, t: c.advMode.t };
   if (c.slain) for (const q in c.slain) slain[q] = Math.max(slain[q] || 0, c.slain[q]);
   if (Array.isArray(c.mistakes)) c.mistakes.forEach(raw => {
     if (!findQuestionData(raw.modIdx, raw.q)) return;
@@ -533,7 +539,7 @@ async function doSyncDataToCloud() {
     const ref = studentDocRef(idAtStart);
     const snap = await fs.getDoc(ref);
     if (idAtStart !== getStudentId()) return;
-    const sig = () => JSON.stringify([scores, mistakes, studentHistory.length, Object.keys(slain).length]);
+    const sig = () => JSON.stringify([scores, scoresB, advMode.on, mistakes, studentHistory.length, Object.keys(slain).length]);
     const before = sig(), histBefore = studentHistory.length;
     if (snap.exists()) mergeCloudIntoLocal(snap.data());
     // 第一次同步：把雲端上「同一位學生、代號寫法不同」的舊紀錄一起找回來（例如 07_王小明、7_王 小明）
@@ -550,7 +556,7 @@ async function doSyncDataToCloud() {
       else if (!histBefore) showToast(`☁️ 雲端還沒有「${who}」的紀錄。<br><span class="text-xs">如果你以前練過，請確認座號和姓名跟上次一樣。</span>`, "info", 8000);
     }
     const changed = before !== sig();
-    await fs.setDoc(ref, { studentId: idAtStart, studentSeat: normSeat(studentSeat), studentName: normName(studentName), scores, mistakes, mistakesCount: mistakes.length, slain, mistakeLog, history: studentHistory, lastUpdated: Date.now() });
+    await fs.setDoc(ref, { studentId: idAtStart, studentSeat: normSeat(studentSeat), studentName: normName(studentName), scores, scoresB, advMode, mistakes, mistakesCount: mistakes.length, slain, mistakeLog, history: studentHistory, lastUpdated: Date.now() });
     if (changed) { renderNav(); if (!isQuizActive) { if (currentView === "overview") renderOverview(); else if (currentView === "review") renderReviewHub(); } }
   } catch (e) {
     console.error("雲端同步異常：", e);
@@ -560,13 +566,13 @@ async function doSyncDataToCloud() {
 let legacyChecked = {};
 
 // ---------- 成績與錯題 ----------
-function getModuleMaxScore(i) { return i === "review" ? mistakes.length : appData.modules[i].practice.length; }
+function getModuleMaxScore(i) { return i === "review" ? activeMistakes().length : unitMax(i); }
 // 成績一律只算「獨立答對」：答對而且沒有看完 3 步提示
 function saveScore(i, s) {
-  const cur = scores[i];
-  if (!cur) scores[i] = { first: s, best: s, n: 1, v: 2 };
-  else if (cur.v !== 2) scores[i] = { first: cur.first, best: s, n: (cur.n || 1) + 1, v: 2, oldBest: cur.best };   // 改版前的最佳（含看完提示）不再沿用
-  else scores[i] = { first: cur.first, best: Math.max(cur.best, s), n: (cur.n || 1) + 1, v: 2 };
+  const M = useBasic(i) ? scoresB : scores, cur = M[i];   // 只做基礎題的成績另外記在 scoresB
+  if (!cur) M[i] = { first: s, best: s, n: 1, v: 2 };
+  else if (cur.v !== 2) M[i] = { first: cur.first, best: s, n: (cur.n || 1) + 1, v: 2, oldBest: cur.best };   // 改版前的最佳（含看完提示）不再沿用
+  else M[i] = { first: cur.first, best: Math.max(cur.best, s), n: (cur.n || 1) + 1, v: 2 };
   saveLocalAll();
 }
 // 答錯或看完提示才答對 → 放進（或退回）第一關
@@ -600,7 +606,7 @@ function stageBuckets(list = mistakes, t = nowTs()) {
 }
 function fmtLeft(ms) { if (ms <= 0) return "已解鎖"; const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), mi = Math.ceil(ms % 36e5 / 6e4); return d ? `還要 ${d} 天 ${h} 小時` : h ? `還要 ${h} 小時 ${mi} 分` : `還要 ${mi} 分鐘`; }
 function fmtTime(t) { return new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }); }
-function readyCount() { const b = stageBuckets(); return b[1].ready.length + b[2].ready.length + b[3].ready.length; }
+function readyCount() { const b = stageBuckets(activeMistakes()); return b[1].ready.length + b[2].ready.length + b[3].ready.length; }
 
 // ---------- 導覽 ----------
 function toggleMobileMenu() {
@@ -655,6 +661,34 @@ const SKILL_TIPS = {
   "含乘方的四則運算": "先算乘方和絕對值，再先乘除後加減；2⁰＝1（2-4 牛刀小試 7）。"
 };
 // 依題目文字找觀念
+// ---------- ★進階題設定：學生可選擇關閉進階題，只做基礎題 ----------
+const LV_OF = {}; RAW_MODULES.forEach(m => m.practice.forEach(p => { LV_OF[p.q] = p.lv || 1; }));
+function isAdvQ(q) { return LV_OF[q] === 2; }
+function unitHasAdv(i) { return typeof i === "number" && appData.modules[i].practice.some(p => p.lv === 2); }
+function unitBasicMax(i) { return appData.modules[i].practice.filter(p => p.lv !== 2).length; }
+function useBasic(i) { return !advMode.on && unitHasAdv(i); }
+function unitRec(i) { return useBasic(i) ? scoresB[i] : scores[i]; }
+function unitMax(i) { return useBasic(i) ? unitBasicMax(i) : appData.modules[i].practice.length; }
+function activeMistakes() { return advMode.on ? mistakes : mistakes.filter(m => !isAdvQ(m.q)); }
+function setAdvMode(on) {
+  if (isQuizActive && qState.some(st => st.answered)) { showToast("這一回已經開始作答了，請先完成或放棄本回，再切換進階題設定。", "warn", 6000); return; }
+  advMode = { on: !!on, t: Date.now() }; saveLocalAll(); syncDataToCloud();
+  showToast(on ? "★ 已開啟進階題：單元測驗會包含進階題。" : "已關閉進階題：先把基礎題練熟！★進階錯題會先收起來，打開後再挑戰。", "ok", 4500);
+  const v = String(currentView);
+  if (/^\d+$/.test(v) || /^review\d$/.test(v)) renderModule(currentView); else if (v === "overview") renderOverview(); else if (v === "review") renderReviewHub();
+  renderNav();
+}
+function advSwitchHTML() {
+  const on = advMode.on;
+  return `<button onclick="setAdvMode(${!on})" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-sm font-bold ${on ? "bg-rose-50 text-rose-700 hover:bg-rose-100" : "bg-sky-50 text-sky-700 hover:bg-sky-100"}" title="點一下切換">
+    <span>★ 進階題</span><span class="flex items-center gap-1.5 text-xs">${on ? "開啟" : "關閉（只做基礎題）"}<span class="relative inline-block w-9 h-5 rounded-full ${on ? "bg-rose-500" : "bg-stone-300"}"><span class="absolute top-0.5 ${on ? "left-[18px]" : "left-0.5"} w-4 h-4 rounded-full bg-white shadow"></span></span></span></button>`;
+}
+function advModuleBar(i) {
+  if (!unitHasAdv(i)) return "";
+  const all = appData.modules[i].practice.length, b = unitBasicMax(i), on = advMode.on;
+  return `<div class="mt-2 inline-flex flex-wrap items-center gap-2 text-xs font-bold rounded-xl px-3 py-1.5 ${on ? "bg-rose-50 text-rose-700" : "bg-sky-50 text-sky-700"}">${on ? `目前包含 ★進階題（共 ${all} 題，其中進階 ${all - b} 題）` : `目前只做基礎題（${b} 題，已略過 ${all - b} 題 ★進階題；成績另外記錄）`}
+    <button onclick="setAdvMode(${!on})" class="underline">${on ? "改成只做基礎題" : "加入進階題"}</button></div>`;
+}
 const SKILL_OF = {};
 RAW_MODULES.forEach((m, mi) => m.practice.forEach((p, qi) => { SKILL_OF[p.q] = { modIdx: mi, skill: (SKILL_MAP[mi] || [])[qi] || m.title }; }));
 
@@ -667,17 +701,17 @@ function renderNav() {
   }
   const act = v => String(currentView) === String(v) || (v === "review" && /^review/.test(String(currentView)));
   let html = `<button onclick="switchView('overview')" class="w-full flex items-center gap-3 px-5 py-4 rounded-2xl text-left font-black text-lg transition-colors ${act("overview") ? "bg-amber-100 text-amber-900 shadow-sm" : "text-stone-600 hover:bg-stone-100"}"><span>📊</span>學習儀表板</button>
-    <div class="text-xs font-black text-stone-400 tracking-wider px-3 pt-5 pb-2">單元測驗區</div>`;
+    <div class="text-xs font-black text-stone-400 tracking-wider px-3 pt-5 pb-2">單元測驗區</div><div class="px-1 pb-2">${advSwitchHTML()}</div>`;
   appData.modules.forEach((m, i) => {
-    const s = scores[i], max = m.practice.length, [no, ...rest] = m.title.split(" ");
+    const s = unitRec(i), max = unitMax(i), [no, ...rest] = m.title.split(" ");
     html += `<button onclick="switchView(${i})" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left transition-colors ${act(i) ? "bg-amber-100" : "hover:bg-stone-100"}">
       <span class="w-11 h-11 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0 ${act(i) ? "bg-amber-500 text-white" : "bg-stone-100 text-stone-500"}">${no}</span>
-      <span class="min-w-0"><span class="block font-bold text-stone-800 truncate">${rest.join(" ")}</span><span class="block text-xs text-stone-400 tabular-nums">最佳獨立答對: ${s ? s.best : 0}/${max}${s && s.n ? `・練 ${s.n} 次` : ""}</span></span></button>`;
+      <span class="min-w-0"><span class="block font-bold text-stone-800 truncate">${rest.join(" ")}</span><span class="block text-xs text-stone-400 tabular-nums">最佳獨立答對: ${s ? s.best : 0}/${max}${s && s.n ? `・練 ${s.n} 次` : ""}${useBasic(i) ? "・基礎" : ""}</span></span></button>`;
   });
   const rc = readyCount();
   html += `<button onclick="switchView('review')" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left transition-colors ${act("review") ? "bg-rose-100" : "hover:bg-stone-100"}">
       <span class="w-11 h-11 rounded-full flex items-center justify-center text-lg flex-shrink-0 ${rc ? "bg-rose-100" : "bg-stone-100"}">👾</span>
-      <span class="min-w-0"><span class="block font-bold text-stone-800">錯題重練區</span><span class="block text-xs ${rc ? "text-rose-500 font-bold" : "text-stone-400"}">${mistakes.length ? `可挑戰 ${rc} 題・共 ${mistakes.length} 隻健忘怪物` : "目前沒有錯題"}</span></span></button>`;
+      <span class="min-w-0"><span class="block font-bold text-stone-800">錯題重練區</span><span class="block text-xs ${rc ? "text-rose-500 font-bold" : "text-stone-400"}">${activeMistakes().length ? `可挑戰 ${rc} 題・共 ${activeMistakes().length} 隻健忘怪物` : "目前沒有錯題"}</span></span></button>`;
   nav.innerHTML = html;
   const st = { connected: ["☁️ 成績已連線雲端", "text-green-600"], not_configured: ["💾 成績僅存本機", "text-stone-400"], error: ["⚠️ 雲端連線失敗（暫存本機）", "text-rose-500"], connecting: ["⏳ 雲端連線中…", "text-stone-400"] }[cloudStatus];
   ui.innerHTML = `<div class="text-center space-y-1.5 py-2">
@@ -738,14 +772,14 @@ function setStudentName() {
 function changeStudentName() {
   if (isQuizActive) { pendingView = "overview"; openLeaveModal(); return; }
   try { localStorage.removeItem(LS_PREFIX + "current_student"); } catch (e) {}
-  studentSeat = ""; studentName = ""; scores = {}; mistakes = []; mistakeLog = {}; studentHistory = []; slain = {};
+  studentSeat = ""; studentName = ""; scores = {}; scoresB = {}; advMode = { on: true, t: 0 }; mistakes = []; mistakeLog = {}; studentHistory = []; slain = {};
   closeMobileMenu(); renderNameEntry();
 }
 
 // ---------- 總覽：段考戰力儀表板 ----------
 function computeWeakSkills() {
   const tally = {};
-  mistakes.forEach(m => {
+  activeMistakes().forEach(m => {
     const info = SKILL_OF[m.q]; if (!info) return;
     const k = info.skill; tally[k] = tally[k] || { skill: k, modIdx: info.modIdx, now: 0, total: 0 };
     tally[k].now++;
@@ -763,7 +797,7 @@ function progressChartSVG() {
   let g = "";
   for (let v = 0; v <= 100; v += 20) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e7e5e4" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" font-size="14" fill="#78716c" text-anchor="end">${v}</text>`;
   mods.forEach((m, i) => {
-    const s = scores[i], max = m.practice.length, cx = L + gw * i + gw / 2;
+    const s = unitRec(i), max = unitMax(i), cx = L + gw * i + gw / 2;
     const f = s ? Math.round(s.first / max * 100) : 0, b = s ? Math.round(s.best / max * 100) : 0;
     const bar = (x, v, c) => `<rect x="${x}" y="${y(v)}" width="${bw}" height="${B - y(v)}" rx="5" fill="${c}"/>${s ? `<text x="${x + bw / 2}" y="${y(v) - 6}" font-size="13" font-weight="700" fill="#57534e" text-anchor="middle">${v}</text>` : ""}`;
     g += bar(cx - bw - 3, f, "#d6d3d1") + bar(cx + 3, b, "#10b981");
@@ -778,17 +812,18 @@ function progressChartSVG() {
 }
 function renderOverview() {
   const mods = appData.modules;
-  const totalMax = mods.reduce((a, m) => a + m.practice.length, 0);
-  const totalBest = mods.reduce((a, m, i) => a + ((scores[i] || {}).best || 0), 0);
+  const totalMax = mods.reduce((a, m, i) => a + unitMax(i), 0);
+  const totalBest = mods.reduce((a, m, i) => a + ((unitRec(i) || {}).best || 0), 0);
+  const AM = activeMistakes(), advHidden = mistakes.length - AM.length;
   const pct = Math.round(totalBest / totalMax * 100);
   const weak = computeWeakSkills();
-  const weakUnits = mods.map((m, i) => ({ i, m, s: scores[i] })).filter(u => u.s && u.s.best / u.m.practice.length < 0.7);
-  const untouched = mods.findIndex((m, i) => !scores[i]);
+  const weakUnits = mods.map((m, i) => ({ i, m, s: unitRec(i) })).filter(u => u.s && u.s.best / unitMax(u.i) < 0.7);
+  const untouched = mods.findIndex((m, i) => !unitRec(i));
   const nextIdx = untouched === -1 ? 0 : untouched;
   const badgeColor = pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-500" : "bg-green-600";
 
   let diag;
-  if (!mistakes.length) {
+  if (!AM.length) {
     const msg = studentHistory.length
       ? `你已經清空所有錯題！<br>${weakUnits.length ? `不過 <b>${weakUnits.map(u => u.m.title).join("、")}</b> 的最佳紀錄還不到 7 成，再挑戰一次吧！` : "挑戰還沒滿分的單元，衝刺全對吧！"}`
       : `你的觀念非常扎實，或者才剛開始練習。<br>請點擊下方單元開始挑戰吧！`;
@@ -797,13 +832,13 @@ function renderOverview() {
       <div><div class="text-2xl font-black text-emerald-800">太棒了！目前無錯題</div><div class="text-emerald-700 font-bold mt-2 leading-relaxed">${msg}</div></div></div>`;
   } else {
     diag = `<div class="p-6 rounded-[24px] bg-rose-50 border-l-[6px] border-rose-500">
-      <div class="flex items-center gap-3 mb-4"><span class="text-3xl">🩺</span><div><div class="text-xl font-black text-rose-800">發現 ${mistakes.length} 題待複習，弱點集中在：</div></div></div>
+      <div class="flex items-center gap-3 mb-4"><span class="text-3xl">🩺</span><div><div class="text-xl font-black text-rose-800">發現 ${AM.length} 題待複習，弱點集中在：</div></div></div>
       <ol class="space-y-3">${weak.slice(0, 3).map((w, k) => `<li class="bg-white rounded-2xl p-4 shadow-sm">
         <div class="flex flex-wrap items-center gap-2"><span class="w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">${k + 1}</span>
           <span class="font-black text-stone-800">${w.skill}</span><span class="text-xs font-bold text-stone-500 bg-stone-100 rounded-lg px-2 py-0.5">${mods[w.modIdx].title}</span>
           <span class="text-xs font-bold text-rose-600 ml-auto">錯題 ${w.now} 題</span></div>
         <div class="text-sm text-stone-600 mt-2 leading-relaxed">💡 ${SKILL_TIPS[w.skill] || "回講義複習這個觀念的例題。"}</div></li>`).join("")}</ol>
-      ${weakUnits.length ? `<div class="text-sm font-bold text-rose-700 mt-4">📌 最佳紀錄未達 7 成的單元：${weakUnits.map(u => `${u.m.title}（${Math.round(u.s.best / u.m.practice.length * 100)}%）`).join("、")}</div>` : ""}
+      ${weakUnits.length ? `<div class="text-sm font-bold text-rose-700 mt-4">📌 最佳紀錄未達 7 成的單元：${weakUnits.map(u => `${u.m.title}（${Math.round(u.s.best / unitMax(u.i) * 100)}%）`).join("、")}</div>` : ""}
       <button onclick="switchView('review')" class="mt-4 px-5 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold">前往錯題重練區 →</button></div>`;
   }
 
@@ -820,6 +855,12 @@ function renderOverview() {
       </div>
     </div>
 
+    <section class="rounded-[28px] border-2 ${advMode.on ? "border-rose-100 bg-rose-50/60" : "border-sky-100 bg-sky-50/70"} p-5 flex flex-col md:flex-row md:items-center gap-4 justify-between">
+      <div class="min-w-0"><div class="font-black text-stone-800 text-lg">★ 進階題設定：目前<span class="${advMode.on ? "text-rose-600" : "text-sky-700"}">${advMode.on ? "包含進階題" : "只做基礎題"}</span></div>
+        <div class="text-sm text-stone-600 mt-1 leading-relaxed">★進階題是段考比較難的題型。基礎還在建立的同學，可以先關掉進階題，把一般題練熟再打開。兩種模式的成績分開記錄，老師都看得到。${advHidden ? `<br><b class="text-sky-700">另有 ${advHidden} 題 ★進階錯題先收起來了，打開進階題就能挑戰。</b>` : ""}</div></div>
+      <div class="w-full md:w-72 flex-shrink-0">${advSwitchHTML()}</div>
+    </section>
+
     <div class="grid lg:grid-cols-2 gap-6">
       <section class="bg-white rounded-[36px] border border-stone-100 shadow-sm p-6 sm:p-8 min-w-0">
         <h2 class="text-xl font-black text-stone-800 mb-5 flex items-center gap-3"><span>💡</span>自我分析與弱點診斷</h2>
@@ -835,7 +876,7 @@ function renderOverview() {
         <div class="text-xs text-stone-400 mb-2">縱軸為答對率（%）</div>
         ${progressChartSVG()}
         <div class="grid grid-cols-2 gap-2 mt-5">${mods.map((m, i) => `<button onclick="switchView(${i})" class="text-left px-4 py-3 rounded-2xl bg-stone-50 hover:bg-amber-50 border border-stone-100">
-          <span class="block text-sm font-black text-stone-700">${m.title}</span><span class="block text-xs text-stone-400 tabular-nums">${scores[i] ? `首次 ${scores[i].first}／最佳 ${scores[i].best}／共 ${m.practice.length} 題・練 ${scores[i].n || 1} 次` : `尚未挑戰・共 ${m.practice.length} 題`}</span></button>`).join("")}</div>
+          <span class="block text-sm font-black text-stone-700">${m.title}</span><span class="block text-xs text-stone-400 tabular-nums">${unitRec(i) ? `首次 ${unitRec(i).first}／最佳 ${unitRec(i).best}／共 ${unitMax(i)} 題・練 ${unitRec(i).n || 1} 次` : `尚未挑戰・共 ${unitMax(i)} 題`}${useBasic(i) ? "（基礎）" : ""}</span></button>`).join("")}</div>
       </section>
     </div>
 
@@ -847,7 +888,7 @@ function renderOverview() {
       <p class="text-indigo-900 leading-loose mt-1">⚠️ <b class="text-rose-600">小叮嚀：</b>練習過程中，請務必將不熟的概念及計算過程，確實記錄在你的<b>白本筆記</b>上喔！</p>
       <div class="flex flex-wrap gap-3 mt-5">
         <button onclick="openPrintSetup(${JSON.stringify(weakUnits.length ? weakUnits.map(u => u.i) : mods.map((m, i) => i))}, 'B')" class="px-5 py-3 rounded-2xl bg-white text-indigo-900 font-bold shadow-sm hover:bg-indigo-100">🖨️ 列印${weakUnits.length ? "弱點單元" : ""}學習單</button>
-        ${mistakes.length ? `<button onclick="switchView('review')" class="px-5 py-3 rounded-2xl bg-indigo-600 text-white font-bold hover:bg-indigo-700">👾 錯題重練（可挑戰 ${readyCount()} 題）</button>` : ""}
+        ${AM.length ? `<button onclick="switchView('review')" class="px-5 py-3 rounded-2xl bg-indigo-600 text-white font-bold hover:bg-indigo-700">👾 錯題重練（可挑戰 ${readyCount()} 題）</button>` : ""}
       </div>
     </section>
 
@@ -856,7 +897,7 @@ function renderOverview() {
         <div class="text-3xl sm:text-4xl font-black italic tracking-tight">READY TO GO?</div>
         <p class="font-bold text-lg mt-3 leading-relaxed opacity-95">${untouched === -1 ? "四個單元都挑戰過了！回到最佳紀錄最低的單元，把分數補滿。" : `從${mods[nextIdx].title.split(" ").slice(1).join(" ")}開始，透過漸進式三步驟提示，扎實掌握七年級 2-1～2-4 的段考重點。`}</p>
       </div>
-      <button onclick="switchView(${untouched === -1 ? mods.map((m, i) => i).sort((a, b) => scores[a].best / mods[a].practice.length - scores[b].best / mods[b].practice.length)[0] : nextIdx})" class="bg-white text-amber-600 font-black text-xl px-8 py-5 rounded-[24px] shadow-lg hover:bg-amber-50 flex-shrink-0">${untouched === -1 ? "挑戰最弱單元" : untouched === 0 ? "進入第一單元" : `進入 ${mods[nextIdx].title.split(" ")[0]} 單元`}</button>
+      <button onclick="switchView(${untouched === -1 ? mods.map((m, i) => i).sort((a, b) => unitRec(a).best / unitMax(a) - unitRec(b).best / unitMax(b))[0] : nextIdx})" class="bg-white text-amber-600 font-black text-xl px-8 py-5 rounded-[24px] shadow-lg hover:bg-amber-50 flex-shrink-0">${untouched === -1 ? "挑戰最弱單元" : untouched === 0 ? "進入第一單元" : `進入 ${mods[nextIdx].title.split(" ")[0]} 單元`}</button>
     </section>
   </div>`;
   triggerKatex(document.getElementById("main-content"));
@@ -867,9 +908,9 @@ function renderModule(modIdx) {
   const rv = /^review([123])$/.exec(String(modIdx)), isReview = !!rv, stage = rv ? +rv[1] : 0;
   if (isReview) {
     const t = nowTs();
-    currentModuleData = shuffleArray(mistakes.filter(m => m.stage === stage && m.due <= t).map(m => findQuestionData(m.modIdx, m.q)).filter(Boolean));
+    currentModuleData = shuffleArray(activeMistakes().filter(m => m.stage === stage && m.due <= t).map(m => findQuestionData(m.modIdx, m.q)).filter(Boolean));
     if (!currentModuleData.length) { currentView = "review"; renderReviewHub(); renderNav(); return; }
-  } else currentModuleData = appData.modules[modIdx].practice;
+  } else currentModuleData = appData.modules[modIdx].practice.filter(q => !useBasic(modIdx) || q.lv !== 2);
   currentModuleData = currentModuleData.map(q => ({ ...q, shuffled: shuffleArray(q.options) }));
   currentModuleCorrectCount = 0; qState = [];
   const title = isReview ? `${STAGE_INFO[stage].icon} 錯題重練・${STAGE_INFO[stage].name}` : appData.modules[modIdx].title;
@@ -882,6 +923,7 @@ function renderModule(modIdx) {
       <div class="min-w-0">
         <h1 class="text-3xl font-black text-stone-800">${title}</h1>
         <div class="text-sm text-stone-500 mt-1">${sub}</div>
+        ${isReview ? "" : advModuleBar(modIdx)}
         ${isReview ? "" : `<div class="text-xs text-stone-400 mt-1">計分方式：答對而且<b>沒有看完 3 步提示</b>才算分；看完提示才答對不計分，會放進錯題重練。</div>`}
       </div>
       <div class="flex gap-2 items-center">
@@ -1087,11 +1129,14 @@ function checkModuleCompletion(modIdx) {
   const isReview = /^review/.test(String(modIdx));
   if (!isReview) saveScore(modIdx, currentModuleCorrectCount);
   const title = isReview ? `錯題重練・${STAGE_INFO[+String(modIdx).slice(-1)].short}` : appData.modules[modIdx].title;
-  studentHistory.push({ moduleId: modIdx, moduleTitle: title, score: currentModuleCorrectCount, maxScore: max, timestamp: Date.now(), v: 2, ...rec });
+  const advK = currentModuleData.map((q, k) => q.lv === 2 ? k : -1).filter(k => k >= 0);
+  const advN = advK.length, advIndep = advK.filter(k => qState[k].cat === "solo" || qState[k].cat === "hinted").length;
+  const mode = isReview ? (advMode.on ? "full" : "basic") : (useBasic(modIdx) ? "basic" : "full");
+  studentHistory.push({ moduleId: modIdx, moduleTitle: title, score: currentModuleCorrectCount, maxScore: max, timestamp: Date.now(), v: 2, ...rec, mode, advN, advIndep });
   saveLocalAll(); syncDataToCloud();
   const p = currentModuleCorrectCount / max;
   document.getElementById("final-msg").textContent = `完成！獨立答對 ${currentModuleCorrectCount}/${max} ${p === 1 ? "🏆 全對！" : p >= .8 ? "👍 很棒！" : "💪 再接再厲！"}`;
-  document.getElementById("final-detail").innerHTML = `沒看提示答對 <b>${rec.solo}</b>・看 1～2 步提示答對 <b>${rec.hinted}</b>・看完提示才答對 <b>${rec.full}</b>（不計分）<br>答錯：沒看提示 <b>${rec.wrongNo}</b>・有看提示 <b>${rec.wrongHint}</b>${isReview ? `<br>👾 目前錯題：第一關 ${mistakes.filter(m => m.stage === 1).length}・第二關 ${mistakes.filter(m => m.stage === 2).length}・第三關 ${mistakes.filter(m => m.stage === 3).length}・已消滅 ${Object.keys(slain).length}` : ""}`;
+  document.getElementById("final-detail").innerHTML = `沒看提示答對 <b>${rec.solo}</b>・看 1～2 步提示答對 <b>${rec.hinted}</b>・看完提示才答對 <b>${rec.full}</b>（不計分）<br>答錯：沒看提示 <b>${rec.wrongNo}</b>・有看提示 <b>${rec.wrongHint}</b>${advN ? `<br>★進階題：獨立答對 <b>${advIndep}/${advN}</b>` : (!isReview && useBasic(modIdx) ? `<br><span class="text-sky-700">基礎模式：已略過 ${appData.modules[modIdx].practice.length - max} 題 ★進階題</span>` : "")}${isReview ? `<br>👾 目前錯題：第一關 ${mistakes.filter(m => m.stage === 1).length}・第二關 ${mistakes.filter(m => m.stage === 2).length}・第三關 ${mistakes.filter(m => m.stage === 3).length}・已消滅 ${Object.keys(slain).length}` : ""}`;
   document.getElementById("retry-footer").classList.remove("hidden");
   const ab = document.getElementById("abandon-btn"); if (ab) ab.style.display = "none";
   renderNav();
@@ -1114,9 +1159,10 @@ async function fetchAllStudentRecords() {
   return out.sort((a, b) => (parseInt(a.studentSeat) || 0) - (parseInt(b.studentSeat) || 0));
 }
 function mergeRecords(rs) {
-  const out = { studentId: rs[0].studentId, studentSeat: normSeat(rs[0].studentSeat), studentName: normName(rs[0].studentName), scores: {}, mistakes: [], slain: {}, mistakeLog: {}, history: [], lastUpdated: 0 };
+  const out = { studentId: rs[0].studentId, studentSeat: normSeat(rs[0].studentSeat), studentName: normName(rs[0].studentName), scores: {}, scoresB: {}, advMode: null, mistakes: [], slain: {}, mistakeLog: {}, history: [], lastUpdated: 0 };
   rs.forEach(r => {
-    Object.entries(r.scores || {}).forEach(([k, v]) => { const l = out.scores[k]; out.scores[k] = l ? { first: Math.min(l.first, v.first), best: Math.max(l.best, v.best), n: (l.n || 1) + (v.n || 1) } : v; });
+    ["scores", "scoresB"].forEach(f => Object.entries(r[f] || {}).forEach(([k, v]) => { const l = out[f][k]; out[f][k] = l ? { first: Math.min(l.first, v.first), best: Math.max(l.best, v.best), n: (l.n || 1) + (v.n || 1) } : v; }));
+    if (r.advMode && (!out.advMode || (r.advMode.t || 0) > (out.advMode.t || 0))) out.advMode = r.advMode;
     Object.assign(out.slain, r.slain || {});
     (r.mistakes || []).forEach(m => { if (!out.mistakes.some(x => x.q === m.q)) out.mistakes.push(m); });
     Object.entries(r.mistakeLog || {}).forEach(([q, v]) => { if (!out.mistakeLog[q] || (v.count || 0) > out.mistakeLog[q].count) out.mistakeLog[q] = v; });
@@ -1130,7 +1176,7 @@ function recStats(r, modFilter) {
   // 沒指定單元時只統計單元測驗（不含錯題重練）
   const hs = (r.history || []).filter(h => modFilter === undefined ? typeof h.moduleId === "number" : String(h.moduleId) === String(modFilter));
   const v2 = hs.filter(h => h.v === 2), sum = k => v2.reduce((a, h) => a + (h[k] || 0), 0);
-  return { tries: hs.length, v2: v2.length, old: hs.length - v2.length, q: v2.reduce((a, h) => a + h.maxScore, 0), indep: sum("solo") + sum("hinted"), solo: sum("solo"), hinted: sum("hinted"), full: sum("full"), wrongNo: sum("wrongNo"), wrongHint: sum("wrongHint") };
+  return { advN: sum("advN"), advIndep: sum("advIndep"), basicTries: hs.filter(h => h.mode === "basic").length, tries: hs.length, v2: v2.length, old: hs.length - v2.length, q: v2.reduce((a, h) => a + h.maxScore, 0), indep: sum("solo") + sum("hinted"), solo: sum("solo"), hinted: sum("hinted"), full: sum("full"), wrongNo: sum("wrongNo"), wrongHint: sum("wrongHint") };
 }
 async function renderTeacherDashboard() {
   const main = document.getElementById("main-content");
@@ -1146,24 +1192,29 @@ async function renderTeacherDashboard() {
   const avg = mods.map((m, i) => { const v = recs.filter(r => r.scores && r.scores[i]); return v.length ? v.reduce((a, r) => a + r.scores[i].best, 0) / v.length / m.practice.length : 0; });
   const doneCnt = mods.map((m, i) => recs.filter(r => r.scores && r.scores[i]).length);
   const tries = mods.map((m, i) => recs.reduce((a, r) => a + recStats(r, i).tries, 0));
+  const avgB = mods.map((m, i) => { if (!unitHasAdv(i)) return null; const v = recs.filter(r => r.scoresB && r.scoresB[i]); return { p: v.length ? v.reduce((a, r) => a + r.scoresB[i].best, 0) / v.length / unitBasicMax(i) : 0, n: v.length }; });
+  const advOff = recs.filter(r => r.advMode && r.advMode.on === false);
   const wrong = {};
   recs.forEach(r => {
     Object.entries(r.mistakeLog || {}).forEach(([q, v]) => { wrong[q] = wrong[q] || { modIdx: v.modIdx, n: 0, open: 0 }; wrong[q].n++; });
     (r.mistakes || []).forEach(m => { if (wrong[m.q]) wrong[m.q].open++; });
   });
-  classWrongList = Object.entries(wrong).map(([q, v]) => ({ q, ...v, data: findQuestionData(v.modIdx, q) })).filter(w => w.data)
+  classWrongList = Object.entries(wrong).map(([q, v]) => ({ q, ...v, adv: isAdvQ(q), data: findQuestionData(v.modIdx, q) })).filter(w => w.data)
     .sort((a, b) => b.n - a.n || b.open - a.open);
   const topWrong = classWrongList.slice(0, 10);
   body.innerHTML = `
-    <div class="bg-sky-50 border border-sky-100 rounded-2xl px-4 py-3 text-sm text-sky-900 mb-5 leading-relaxed"><b>計分說明：</b>「獨立答對」＝答對且沒有看完 3 步提示（含只看 1～2 步）。看完 3 步提示才答對不計分，和答錯一樣會進入錯題重練。<br><span class="text-xs text-sky-700">改版前的紀錄沒有記錄提示使用情形，標示為「改版前」，只顯示當時的答對題數。</span></div>
+    <div class="bg-sky-50 border border-sky-100 rounded-2xl px-4 py-3 text-sm text-sky-900 mb-5 leading-relaxed"><b>計分說明：</b>「獨立答對」＝答對且沒有看完 3 步提示（含只看 1～2 步）。看完 3 步提示才答對不計分，和答錯一樣會進入錯題重練。<br><span class="text-xs text-sky-700">改版前的紀錄沒有記錄提示使用情形，標示為「改版前」，只顯示當時的答對題數。</span>
+      <br><b>★進階題設定：</b>學生可以自己關閉進階題，只做基礎題；基礎模式的成績另外記錄（表格中藍色「基礎」那一行）。★進階題的獨立答對數從這次更新後開始記錄。
+      <br>目前關閉進階題的學生：<b>${advOff.length} 人</b>${advOff.length ? `（${advOff.map(r => `${escapeHtml(r.studentSeat)} 號 ${escapeHtml(r.studentName)}`).join("、")}）` : ""}</div>
     <div class="grid sm:grid-cols-2 lg:grid-cols-${Math.min(mods.length, 4)} gap-3 mb-6">${mods.map((m, i) => `<div class="bg-white rounded-2xl border border-stone-100 p-4">
       <div class="text-xs font-bold text-stone-400">${m.title}</div><div class="text-2xl font-black text-stone-800 mt-1">${Math.round(avg[i] * 100)}%</div>
       <div class="h-1.5 bg-stone-100 rounded-full mt-2 overflow-hidden"><div class="h-full bg-amber-400" style="width:${avg[i] * 100}%"></div></div>
-      <div class="text-xs text-stone-400 mt-2">平均最佳獨立答對率・${doneCnt[i]} 人完成・共練 ${tries[i]} 次</div></div>`).join("")}</div>
+      <div class="text-xs text-stone-400 mt-2">${avgB[i] ? "含★進階題・" : ""}平均最佳獨立答對率・${doneCnt[i]} 人完成・共練 ${tries[i]} 次</div>
+      ${avgB[i] ? `<div class="text-xs font-bold text-sky-700 mt-1">只做基礎題：平均 ${Math.round(avgB[i].p * 100)}%・${avgB[i].n} 人</div>` : ""}</div>`).join("")}</div>
     <div class="bg-white rounded-2xl border border-stone-100 p-5 mb-6">
       <div class="font-black text-stone-800 mb-1">全班最常錯的題目</div>
       <div class="text-xs text-stone-400 mb-4">依「曾答錯或看完 3 步提示」的人數排序；括號內為目前還沒消滅的人數。共 ${classWrongList.length} 題有人錯過。</div>
-      ${topWrong.length ? `<ol class="space-y-2 text-sm text-stone-700 mb-5">${topWrong.map((w, k) => `<li class="flex gap-3 items-start"><span class="w-5 text-stone-400 font-bold tabular-nums">${k + 1}.</span><span class="font-black text-rose-600 whitespace-nowrap tabular-nums">${w.n} 人<span class="text-xs text-stone-400 font-bold">（${w.open}）</span></span><span class="text-stone-400 whitespace-nowrap">${mods[w.modIdx].title.split(" ")[0]}</span><span class="min-w-0">${w.q}</span></li>`).join("")}</ol>
+      ${topWrong.length ? `<ol class="space-y-2 text-sm text-stone-700 mb-5">${topWrong.map((w, k) => `<li class="flex gap-3 items-start"><span class="w-5 text-stone-400 font-bold tabular-nums">${k + 1}.</span><span class="font-black text-rose-600 whitespace-nowrap tabular-nums">${w.n} 人<span class="text-xs text-stone-400 font-bold">（${w.open}）</span></span><span class="text-stone-400 whitespace-nowrap">${mods[w.modIdx].title.split(" ")[0]}</span>${w.adv ? `<span class="text-[11px] font-black text-rose-600 bg-rose-50 rounded-lg px-1.5 py-0.5 whitespace-nowrap">★進階</span>` : ""}<span class="min-w-0">${w.q}</span></li>`).join("")}</ol>
       <div class="bg-stone-50 rounded-2xl p-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-stone-700">
         <label class="flex items-center gap-2 font-bold">題數
           <select id="cw-count" class="border-2 border-stone-200 rounded-xl px-2 py-1.5 bg-white">
@@ -1171,6 +1222,7 @@ async function renderTeacherDashboard() {
             <option value="all" ${classWrongList.length <= 10 ? "selected" : ""}>全部 ${classWrongList.length} 題</option></select></label>
         <span class="flex items-center gap-3 font-bold">版本
           ${["A", "B", "C"].map(v => `<label class="flex items-center gap-1 font-normal"><input type="radio" name="cw-ver" value="${v}" ${v === "B" ? "checked" : ""}>${v}</label>`).join("")}</span>
+        <label class="flex items-center gap-2 font-bold">題型 <select id="cw-lv" class="border-2 border-stone-200 rounded-xl px-2 py-1.5 bg-white"><option value="all">全部</option><option value="1">只印一般題（${classWrongList.filter(w => !w.adv).length}）</option><option value="2">只印★進階題（${classWrongList.filter(w => w.adv).length}）</option></select></label>
         <label class="flex items-center gap-2"><input type="checkbox" id="cw-opts"> 附選項</label>
         <label class="flex items-center gap-2"><input type="checkbox" id="cw-key" checked> 附解答頁（含答錯人數）</label>
         <button onclick="printClassMistakes()" class="ml-auto px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold">🖨️ 列印全班常錯題學習單</button>
@@ -1184,7 +1236,8 @@ async function renderTeacherDashboard() {
       <th class="px-3 py-3 whitespace-nowrap">獨立答對<span class="block text-[10px] font-normal">（改版後累計）</span></th>
       <th class="px-3 py-3 whitespace-nowrap">看完提示<br>才答對</th>
       <th class="px-3 py-3 whitespace-nowrap">答錯<span class="block text-[10px] font-normal">沒看提示／有看</span></th>
-      <th class="px-3 py-3 whitespace-nowrap">目前錯題<span class="block text-[10px] font-normal">一／二／三關</span></th>
+      <th class="px-3 py-3 whitespace-nowrap">★進階題<span class="block text-[10px] font-normal">設定・獨立答對</span></th>
+      <th class="px-3 py-3 whitespace-nowrap">目前錯題<span class="block text-[10px] font-normal">一般（一／二／三關）・★進階</span></th>
       <th class="px-3 py-3 whitespace-nowrap">已消滅</th>
       <th class="px-3 py-3 whitespace-nowrap">最後更新</th></tr></thead>
       <tbody id="t-rows"></tbody></table></div>
@@ -1195,14 +1248,16 @@ async function renderTeacherDashboard() {
 function displayTeacherStudentList(list) {
   const mods = appData.modules;
   document.getElementById("t-rows").innerHTML = list.map(r => {
-    const S = recStats(r), ms = (r.mistakes || []).map(normMistake), stg = s => ms.filter(m => m.stage === s).length;
+    const S = recStats(r), all = (r.mistakes || []).map(normMistake), ms = all.filter(m => !isAdvQ(m.q)), nAdv = all.length - ms.length, stg = s => ms.filter(m => m.stage === s).length;
+    const off = r.advMode && r.advMode.on === false;
     return `<tr class="border-t border-stone-100 hover:bg-amber-50 cursor-pointer" onclick="selectTeacherStudent('${escapeHtml(r.studentId)}')">
     <td class="px-4 py-3 font-bold text-stone-700 whitespace-nowrap sticky left-0 bg-white">${escapeHtml(r.studentSeat)} 號 ${escapeHtml(r.studentName)}</td>
-    ${mods.map((m, i) => { const s = r.scores && r.scores[i], n = recStats(r, i).tries || (s ? s.n || 1 : 0); return `<td class="px-3 py-3 text-center tabular-nums whitespace-nowrap ${s && s.best / m.practice.length < .6 ? "text-rose-600 font-bold" : "text-stone-600"}">${s ? `<span class="text-stone-400">${n} 次・</span>${s.first}／${s.best}${s.v === 2 ? "" : `<span class="block text-[10px] text-stone-400 font-normal">改版前</span>`}` : "—"}</td>`; }).join("")}
+    ${mods.map((m, i) => { const s = r.scores && r.scores[i], n = recStats(r, i).tries || (s ? s.n || 1 : 0); const sb = r.scoresB && r.scoresB[i]; return `<td class="px-3 py-3 text-center tabular-nums whitespace-nowrap ${s && s.best / m.practice.length < .6 ? "text-rose-600 font-bold" : "text-stone-600"}">${s ? `<span class="text-stone-400">${n} 次・</span>${s.first}／${s.best}${s.v === 2 ? "" : `<span class="block text-[10px] text-stone-400 font-normal">改版前</span>`}` : (sb ? "" : "—")}${sb ? `<span class="block text-[11px] font-bold text-sky-700">基礎 ${sb.n || 1} 次・${sb.first}／${sb.best}</span>` : ""}</td>`; }).join("")}
     <td class="px-3 py-3 text-center tabular-nums">${S.v2 ? `<b class="text-emerald-700">${S.indep}</b>/${S.q}` : "—"}</td>
     <td class="px-3 py-3 text-center tabular-nums text-amber-700">${S.v2 ? S.full : "—"}</td>
     <td class="px-3 py-3 text-center tabular-nums text-rose-600 whitespace-nowrap">${S.v2 ? `${S.wrongNo}／${S.wrongHint}` : "—"}</td>
-    <td class="px-3 py-3 text-center tabular-nums whitespace-nowrap">${ms.length ? `${stg(1)}／${stg(2)}／${stg(3)}` : "0"}</td>
+    <td class="px-3 py-3 text-center whitespace-nowrap"><span class="text-[11px] font-black rounded-lg px-2 py-0.5 ${off ? "bg-sky-100 text-sky-700" : "bg-rose-50 text-rose-600"}">${off ? "關閉" : "開啟"}</span><span class="block text-xs tabular-nums mt-1 ${S.advN ? "text-stone-600" : "text-stone-400"}">${S.advN ? `${S.advIndep}/${S.advN}` : "還沒做過"}</span></td>
+    <td class="px-3 py-3 text-center tabular-nums whitespace-nowrap">${ms.length ? `${stg(1)}／${stg(2)}／${stg(3)}` : "0"}<span class="text-rose-600 font-bold">・★${nAdv}</span></td>
     <td class="px-3 py-3 text-center tabular-nums text-emerald-700">${Object.keys(r.slain || {}).length}</td>
     <td class="px-3 py-3 text-xs text-stone-400 whitespace-nowrap">${r.lastUpdated ? new Date(r.lastUpdated).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : ""}</td></tr>`; }).join("");
 }
@@ -1212,26 +1267,32 @@ function selectTeacherStudent(id) {
   const mods = appData.modules, S = recStats(r), t = nowTs();
   const hist = (r.history || []).slice().reverse();
   const ms = (r.mistakes || []).map(normMistake).filter(m => findQuestionData(m.modIdx, m.q)).sort((a, b) => a.stage - b.stage || a.due - b.due);
+  const msN = ms.filter(m => !isAdvQ(m.q)), msA = ms.filter(m => isAdvQ(m.q)), off = r.advMode && r.advMode.on === false;
+  const mItem = m => `<li class="flex gap-2 items-start"><span class="text-[11px] font-black rounded-lg px-2 py-0.5 whitespace-nowrap ${m.stage === 1 ? "bg-rose-100 text-rose-700" : m.stage === 2 ? "bg-amber-100 text-amber-700" : "bg-violet-100 text-violet-700"}">${STAGE_INFO[m.stage].short}${m.due > t ? `・${fmtTime(m.due)} 解鎖` : ""}</span><span class="text-xs text-stone-400 whitespace-nowrap mt-0.5">${(mods[m.modIdx] || {}).title || ""}</span><span class="min-w-0">${m.q}</span></li>`;
   const cell = (v, c = "") => `<td class="px-2 py-2 text-center tabular-nums ${c}">${v}</td>`;
   const el = document.getElementById("t-detail");
   el.innerHTML = `<div class="bg-white rounded-2xl border border-stone-100 p-5 space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-3"><div class="font-black text-stone-800 text-xl">${escapeHtml(r.studentSeat)} 號 ${escapeHtml(r.studentName)}</div>
-      <div class="text-sm text-stone-500">共作答 <b>${S.tries}</b> 次${S.old ? `（改版前 ${S.old} 次）` : ""}・改版後獨立答對 <b class="text-emerald-700">${S.indep}/${S.q}</b>（沒看提示 ${S.solo}、看 1～2 步 ${S.hinted}）・看完提示才答對 <b class="text-amber-700">${S.full}</b>・答錯 <b class="text-rose-600">沒看提示 ${S.wrongNo}／有看提示 ${S.wrongHint}</b></div></div>
+      <div class="text-sm text-stone-500">共作答 <b>${S.tries}</b> 次${S.old ? `（改版前 ${S.old} 次）` : ""}・改版後獨立答對 <b class="text-emerald-700">${S.indep}/${S.q}</b>（沒看提示 ${S.solo}、看 1～2 步 ${S.hinted}）・看完提示才答對 <b class="text-amber-700">${S.full}</b>・答錯 <b class="text-rose-600">沒看提示 ${S.wrongNo}／有看提示 ${S.wrongHint}</b>
+      <br>★進階題設定：<b class="${off ? "text-sky-700" : "text-rose-600"}">${off ? "關閉（只做基礎題）" : "開啟"}</b>・★進階題獨立答對 <b>${S.advN ? `${S.advIndep}/${S.advN}` : "還沒做過"}</b>・只做基礎題 <b>${S.basicTries}</b> 次</div></div>
     <div>
       <div class="font-bold text-stone-700 mb-2">📋 每一次的作答紀錄</div>
       <div class="overflow-x-auto max-h-96 overflow-y-auto border border-stone-100 rounded-xl"><table class="w-full text-sm"><thead class="bg-stone-50 text-stone-500 text-xs sticky top-0"><tr>
-        <th class="text-left px-3 py-2">時間</th><th class="text-left px-3 py-2">單元</th><th class="px-2 py-2">獨立答對<br><span class="font-normal">（得分）</span></th><th class="px-2 py-2">其中看<br>1～2 步</th><th class="px-2 py-2">看完提示<br>才答對</th><th class="px-2 py-2">答錯<br>沒看提示</th><th class="px-2 py-2">答錯<br>有看提示</th></tr></thead>
+        <th class="text-left px-3 py-2">時間</th><th class="text-left px-3 py-2">單元</th><th class="px-2 py-2">獨立答對<br><span class="font-normal">（得分）</span></th><th class="px-2 py-2">其中看<br>1～2 步</th><th class="px-2 py-2">看完提示<br>才答對</th><th class="px-2 py-2">答錯<br>沒看提示</th><th class="px-2 py-2">答錯<br>有看提示</th><th class="px-2 py-2">模式</th><th class="px-2 py-2">★進階<br>獨立答對</th></tr></thead>
         <tbody>${hist.map(h => `<tr class="border-t border-stone-100"><td class="px-3 py-2 whitespace-nowrap text-stone-500 tabular-nums">${fmtTime(h.timestamp)}</td><td class="px-3 py-2 whitespace-nowrap">${escapeHtml(h.moduleTitle)}</td>
-          ${h.v === 2 ? cell(`<b>${h.score}</b>/${h.maxScore}`, "text-emerald-700") + cell(h.hinted) + cell(h.full, "text-amber-700") + cell(h.wrongNo, "text-rose-600") + cell(h.wrongHint, "text-rose-600")
-          : `<td class="px-2 py-2 text-center tabular-nums text-stone-500">${h.score}/${h.maxScore}</td><td colspan="4" class="px-2 py-2 text-center text-xs text-stone-400">改版前紀錄（答對題數含看完提示，無細項）</td>`}</tr>`).join("") || `<tr><td colspan="7" class="px-3 py-4 text-center text-stone-400">尚無紀錄</td></tr>`}</tbody></table></div>
+          ${h.v === 2 ? cell(`<b>${h.score}</b>/${h.maxScore}`, "text-emerald-700") + cell(h.hinted) + cell(h.full, "text-amber-700") + cell(h.wrongNo, "text-rose-600") + cell(h.wrongHint, "text-rose-600") + cell(h.mode === "basic" ? `<span class="text-sky-700 font-bold">基礎</span>` : h.mode === "full" ? "含進階" : "—") + cell(h.advN ? `${h.advIndep}/${h.advN}` : h.mode === "basic" ? "略過" : "—", "text-rose-600")
+          : `<td class="px-2 py-2 text-center tabular-nums text-stone-500">${h.score}/${h.maxScore}</td><td colspan="6" class="px-2 py-2 text-center text-xs text-stone-400">改版前紀錄（答對題數含看完提示，無細項）</td>`}</tr>`).join("") || `<tr><td colspan="9" class="px-3 py-4 text-center text-stone-400">尚無紀錄</td></tr>`}</tbody></table></div>
     </div>
     <div>
       <div class="flex flex-wrap items-center justify-between gap-3 mb-2"><div class="font-bold text-stone-700">👾 目前錯題（${ms.length} 題）・已消滅 ${Object.keys(r.slain || {}).length} 隻</div></div>
-      ${ms.length ? `<ul class="text-sm space-y-2 text-stone-700 mb-4">${ms.map(m => `<li class="flex gap-2 items-start"><span class="text-[11px] font-black rounded-lg px-2 py-0.5 whitespace-nowrap ${m.stage === 1 ? "bg-rose-100 text-rose-700" : m.stage === 2 ? "bg-amber-100 text-amber-700" : "bg-violet-100 text-violet-700"}">${STAGE_INFO[m.stage].short}${m.due > t ? `・${fmtTime(m.due)} 解鎖` : ""}</span><span class="text-xs text-stone-400 whitespace-nowrap mt-0.5">${(mods[m.modIdx] || {}).title || ""}</span><span class="min-w-0">${m.q}</span></li>`).join("")}</ul>
+      ${ms.length ? `<div class="grid lg:grid-cols-2 gap-4 mb-4">
+        <div><div class="text-sm font-black text-stone-600 mb-2">一般題（${msN.length}）</div>${msN.length ? `<ul class="text-sm space-y-2 text-stone-700">${msN.map(mItem).join("")}</ul>` : `<div class="text-sm text-stone-400">沒有</div>`}</div>
+        <div><div class="text-sm font-black text-rose-600 mb-2">★進階題（${msA.length}）${off && msA.length ? `<span class="text-xs font-bold text-sky-700">・學生已關閉進階題，暫時不會練到</span>` : ""}</div>${msA.length ? `<ul class="text-sm space-y-2 text-stone-700">${msA.map(mItem).join("")}</ul>` : `<div class="text-sm text-stone-400">沒有</div>`}</div></div>
       <div class="bg-stone-50 rounded-2xl p-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-stone-700">
         <span class="font-bold">🖨️ 列印個人錯題單</span>
         <span class="flex items-center gap-3">版本 ${["A", "B", "C"].map(v => `<label class="flex items-center gap-1"><input type="radio" name="pm-ver" value="${v}" ${v === "B" ? "checked" : ""}>${v}</label>`).join("")}</span>
         <label class="flex items-center gap-2">範圍 <select id="pm-stage" class="border-2 border-stone-200 rounded-xl px-2 py-1 bg-white"><option value="all">全部錯題</option><option value="1">只印第一關</option><option value="2">只印第二關</option><option value="3">只印第三關</option></select></label>
+        <label class="flex items-center gap-2">題型 <select id="pm-lv" class="border-2 border-stone-200 rounded-xl px-2 py-1 bg-white"><option value="all">一般＋★進階</option><option value="1">只印一般題</option><option value="2">只印★進階題</option></select></label>
         <label class="flex items-center gap-2"><input type="checkbox" id="pm-opts"> 附選項</label>
         <label class="flex items-center gap-2"><input type="checkbox" id="pm-key" checked> 附解答頁</label>
         <button onclick="printStudentMistakes('${escapeHtml(r.studentId)}')" class="ml-auto px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold">預覽個人錯題單</button>
@@ -1242,11 +1303,12 @@ function selectTeacherStudent(id) {
 function printStudentMistakes(id) {
   const r = allDashboardRecords.find(x => x.studentId === id); if (!r) return;
   const ver = document.querySelector('input[name="pm-ver"]:checked').value, sf = document.getElementById("pm-stage").value;
-  const ms = (r.mistakes || []).map(normMistake).filter(m => sf === "all" || m.stage === +sf).filter(m => findQuestionData(m.modIdx, m.q)).sort((a, b) => a.modIdx - b.modIdx);
+  const lf = (document.getElementById("pm-lv") || {}).value || "all";
+  const ms = (r.mistakes || []).map(normMistake).filter(m => sf === "all" || m.stage === +sf).filter(m => lf === "all" || (lf === "2") === isAdvQ(m.q)).filter(m => findQuestionData(m.modIdx, m.q)).sort((a, b) => a.modIdx - b.modIdx);
   if (!ms.length) { alert("這個範圍沒有錯題。"); return; }
   const items = ms.map(m => ({ q: findQuestionData(m.modIdx, m.q), unit: appData.modules[m.modIdx].title, unitTag: appData.modules[m.modIdx].title.split(" ")[0] }));
   const who = `${String(r.studentSeat).padStart(2, "0")} 號 ${r.studentName}`;
-  renderSheets([{ title: `${escapeHtml(who)}　個人錯題練習單`, subtitle: `${SITE_LABEL}・${sf === "all" ? "目前所有錯題" : STAGE_INFO[+sf].name}・共 ${items.length} 題（${new Date().toLocaleDateString("zh-TW")}）`, items }], ver,
+  renderSheets([{ title: `${escapeHtml(who)}　個人錯題練習單`, subtitle: `${SITE_LABEL}・${sf === "all" ? "目前所有錯題" : STAGE_INFO[+sf].name}${lf === "all" ? "" : lf === "2" ? "・★進階題" : "・一般題"}・共 ${items.length} 題（${new Date().toLocaleDateString("zh-TW")}）`, items }], ver,
     document.getElementById("pm-opts").checked, document.getElementById("pm-key").checked, `${who} 個人錯題 ${items.length} 題`);
 }
 function exitTeacherPanel() { if (studentName) { currentView = "overview"; renderOverview(); renderNav(); } else renderNameEntry(); }
@@ -1330,7 +1392,10 @@ let classWrongList = [];
 function printClassMistakes() {
   const nSel = document.getElementById("cw-count").value;
   const ver = document.querySelector('input[name="cw-ver"]:checked').value;
-  const list = nSel === "all" ? classWrongList : classWrongList.slice(0, +nSel);
+  const lvSel = (document.getElementById("cw-lv") || {}).value || "all";
+  const pool = classWrongList.filter(w => lvSel === "all" || (lvSel === "2") === w.adv);
+  const list = nSel === "all" ? pool : pool.slice(0, +nSel);
+  if (!list.length) { alert("這個題型目前沒有人錯過。"); return; }
   if (!list.length) return;
   const items = list.map(w => ({ q: w.data, unit: appData.modules[w.modIdx].title, unitTag: appData.modules[w.modIdx].title.split(" ")[0], wrongN: w.n }));
   const today = new Date().toLocaleDateString("zh-TW");
@@ -1347,7 +1412,8 @@ function seededShuffle(arr, seedStr) {
 // ---------- 錯題重練：消滅健忘怪物 ----------
 function renderReviewHub() {
   isQuizActive = false;
-  const t = nowTs(), b = stageBuckets(mistakes, t), killed = Object.keys(slain).length;
+  const AM = activeMistakes(), advHidden = mistakes.length - AM.length;
+  const t = nowTs(), b = stageBuckets(AM, t), killed = Object.keys(slain).length;
   const card = s => {
     const I = STAGE_INFO[s], r = b[s].ready.length, l = b[s].locked.length;
     const c = { rose: ["bg-rose-50", "border-rose-200", "text-rose-700", "bg-rose-500"], amber: ["bg-amber-50", "border-amber-200", "text-amber-700", "bg-amber-500"], violet: ["bg-violet-50", "border-violet-200", "text-violet-700", "bg-violet-500"] }[I.color];
@@ -1358,6 +1424,7 @@ function renderReviewHub() {
         <div class="flex-1 bg-white rounded-2xl py-3"><div class="text-[11px] font-bold text-stone-400">可以挑戰</div><div class="text-3xl font-black ${c[2]} tabular-nums">${r}</div></div>
         <div class="flex-1 bg-white rounded-2xl py-3"><div class="text-[11px] font-bold text-stone-400">還沒解鎖</div><div class="text-3xl font-black text-stone-400 tabular-nums">${l}</div></div>
       </div>
+      ${r + l ? (() => { const all = b[s].ready.concat(b[s].locked), na = all.filter(m => isAdvQ(m.q)).length; return `<div class="mt-2 text-xs font-bold text-stone-500 text-center">一般題 ${all.length - na}${advMode.on ? `・<span class="text-rose-600">★進階 ${na}</span>` : ""}</div>`; })() : ""}
       ${l ? `<div class="mt-3 text-xs text-stone-500 space-y-1 max-h-28 overflow-y-auto">${b[s].locked.slice(0, 6).map(m => `<div class="flex justify-between gap-2"><span class="truncate">🔒 ${escapeHtml((appData.modules[m.modIdx] || {}).title || "")}</span><span class="whitespace-nowrap tabular-nums">${fmtTime(m.due)}（${fmtLeft(m.due - t)}）</span></div>`).join("")}${l > 6 ? `<div>……還有 ${l - 6} 題</div>` : ""}</div>` : ""}
       <button ${r ? `onclick="switchView('review${s}')"` : "disabled"} class="mt-4 py-3 rounded-2xl font-black text-white ${r ? c[3] + " hover:opacity-90" : "bg-stone-300 cursor-not-allowed"}">${r ? `開始${I.short}（${r} 題）` : l ? `等待解鎖中` : "目前沒有題目"}</button>
     </section>`;
@@ -1369,15 +1436,16 @@ function renderReviewHub() {
         <p class="text-stone-500 mt-2 leading-relaxed">每一題錯題都是一隻健忘怪物。要在<b>當下、兩天後、五天後</b>都獨立答對（沒看完 3 步提示），才能真正消滅牠！<br><span class="text-sm">任何一關答錯或看完提示，怪物會逃回第一關。</span></p></div>
       <div class="bg-emerald-500 text-white rounded-[24px] px-6 py-4 text-center flex-shrink-0"><div class="text-xs font-black opacity-90">已消滅健忘怪物</div><div class="text-4xl font-black tabular-nums">🏆 ${killed}</div></div>
     </div>
+    ${advHidden ? `<div class="rounded-2xl bg-sky-50 border border-sky-100 px-5 py-3 text-sm text-sky-800 font-bold flex flex-wrap items-center gap-3">你關閉了進階題，另有 ${advHidden} 題 ★進階錯題先收起來（不會消失）。<button onclick="setAdvMode(true)" class="underline">打開進階題來挑戰</button></div>` : ""}
     <div class="grid md:grid-cols-3 gap-4">${card(1)}${card(2)}${card(3)}</div>
-    ${!mistakes.length ? `<div class="text-center py-6 text-stone-500 font-bold">🎉 目前沒有錯題！繼續挑戰各單元吧。</div>` : ""}
+    ${!AM.length ? `<div class="text-center py-6 text-stone-500 font-bold">🎉 目前沒有錯題！繼續挑戰各單元吧。</div>` : ""}
     <div class="text-center"><button onclick="switchView('overview')" class="px-6 py-3 rounded-2xl bg-stone-100 font-bold text-stone-700">回總覽</button></div>
   </div>`;
 }
 
 function monsterPanel() {
-  const t = nowTs(), b = stageBuckets(mistakes, t), killed = Object.keys(slain).length;
-  if (!mistakes.length && !killed) return "";
+  const AM = activeMistakes(), t = nowTs(), b = stageBuckets(AM, t), killed = Object.keys(slain).length;
+  if (!AM.length && !killed) return "";
   const nextLock = [1, 2, 3].flatMap(s => b[s].locked).sort((x, y) => x.due - y.due)[0];
   const cell = s => `<div class="bg-white rounded-2xl px-3 py-3 text-center"><div class="text-2xl">${STAGE_INFO[s].icon}</div><div class="text-xs font-black text-stone-500 mt-1">${STAGE_INFO[s].short}</div><div class="text-xl font-black text-stone-800 tabular-nums">${b[s].ready.length + b[s].locked.length}</div><div class="text-[11px] ${b[s].ready.length ? "text-rose-600 font-bold" : "text-stone-400"}">${b[s].ready.length ? `可挑戰 ${b[s].ready.length}` : b[s].locked.length ? "鎖定中" : "—"}</div></div>`;
   return `<section class="rounded-[36px] bg-rose-50 border border-rose-100 p-6 sm:p-8">
