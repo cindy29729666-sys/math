@@ -490,6 +490,7 @@ RAW_MODULES.forEach(m => m.practice.forEach(p => { p.o = p.o.map(t => t.replace(
 
 </script>
 
+<script src="../shared/save-progress.js?v=1"></script>
 <script>
 // ================== 設定區（部署前請修改） ==================
 // 1) Firebase：把 Firebase 專案設定貼進來即可啟用雲端成績同步與教師後台（可沿用舊網站的同一組設定）。
@@ -648,7 +649,7 @@ async function doSyncDataToCloud() {
       else if (!histBefore) showToast(`☁️ 雲端還沒有「${who}」的紀錄。<br><span class="text-xs">如果你以前練過，請確認座號和姓名跟上次一樣。</span>`, "info", 8000);
     }
     const changed = before !== sig();
-    await fs.setDoc(ref, { studentId: idAtStart, studentSeat: normSeat(studentSeat), studentName: normName(studentName), scores, scoresB, advMode, mistakes, mistakesCount: mistakes.length, slain, mistakeLog, history: studentHistory, lastUpdated: Date.now() });
+    await fs.setDoc(ref, { studentId: idAtStart, studentSeat: normSeat(studentSeat), studentName: normName(studentName), scores, scoresB, advMode, mistakes, mistakesCount: mistakes.length, slain, mistakeLog, history: studentHistory, drafts: window.draftsForCloud ? draftsForCloud() : ((snap.exists() && snap.data().drafts) || {}), lastUpdated: Date.now() });
     if (changed) { renderNav(); if (!isQuizActive) { if (currentView === "overview") renderOverview(); else if (currentView === "review") renderReviewHub(); } }
   } catch (e) {
     console.error("雲端同步異常：", e);
@@ -1606,7 +1607,8 @@ function monsterPanel() {
 }
 
 // ---------- 啟動 ----------
-window.addEventListener("beforeunload", e => { if (isQuizActive) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (isQuizActive && !(window.autosaveReady && autosaveReady())) { e.preventDefault(); e.returnValue = ""; } });
+if (window.installSaveProgress) installSaveProgress();   // 作答進度自動儲存（shared/save-progress.js）
 (function boot() {
   const cur = lsGet(LS_PREFIX + "current_student", null);
   if (cur && cur.seat && cur.name) { studentSeat = normSeat(cur.seat) || cur.seat; studentName = normName(cur.name) || cur.name; migrateLocal(cur.seat, cur.name); loadLocal(); renderOverview(); renderNav(); }

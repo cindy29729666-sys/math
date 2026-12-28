@@ -1335,6 +1335,7 @@ const SKILL_MAP = RAW_MODULES.map(m => m.practice.map(p => p.s));
 const SKILL_TIPS = Object.assign({}, ...RAW_MODULES.map(m => m.tips));
 </script>
 
+<script src="../shared/save-progress.js?v=1"></script>
 <script>
 // 任何載入錯誤都顯示訊息，不會只剩空白畫面
 window.addEventListener("error", e => {
@@ -1848,7 +1849,7 @@ async function doSyncDataToCloud() {
       reportCloudLoad(snap.exists() || foundOld > 0, studentHistory.length - histBefore);
     }
     const changed = before !== sig();
-    await fs.setDoc(ref, { studentId: idAtStart, studentSeat: normSeat(studentSeat), studentName: normName(studentName), scores, mistakes, mistakesCount: mistakes.length, slain, mistakeLog, history: studentHistory, lastUpdated: Date.now() });
+    await fs.setDoc(ref, { studentId: idAtStart, studentSeat: normSeat(studentSeat), studentName: normName(studentName), scores, mistakes, mistakesCount: mistakes.length, slain, mistakeLog, history: studentHistory, drafts: window.draftsForCloud ? draftsForCloud() : ((snap.exists() && snap.data().drafts) || {}), lastUpdated: Date.now() });
     if (changed) { renderNav(); if (!isQuizActive) refreshCurrentView(); }
   } catch (e) { console.error("雲端同步異常：", e); if (!legacyChecked["__err"]) { legacyChecked["__err"] = true; showToast(`⚠️ 讀不到雲端紀錄，這次的成績先存在這台裝置。<button onclick="legacyChecked={};syncDataToCloud();hideToast()" class="underline ml-2">再試一次</button>`, "warn", 12000); } }
 }
@@ -2918,7 +2919,7 @@ function seededShuffle(arr, seedStr) {
 }
 
 // ---------- 啟動 ----------
-window.addEventListener("beforeunload", e => { if (isQuizActive) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (isQuizActive && !(window.autosaveReady && autosaveReady())) { e.preventDefault(); e.returnValue = ""; } });
 
 // ================== 數學馬戲團：圖像元件（全部 SVG，原創設計） ==================
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -3508,6 +3509,7 @@ function monsterPanel() {
 // ---------- 啟動（放在最後，確保所有程式都已載入） ----------
 let lastTallMap = isTall();
 window.addEventListener("resize", () => { const t = isTall(); if (t !== lastTallMap) { lastTallMap = t; if (currentView === "map") renderWorldMap(); else if (/^book\d$/.test(String(currentView))) renderBook(viewBook(currentView)); } });
+if (window.installSaveProgress) installSaveProgress();   // 作答進度自動儲存（shared/save-progress.js）
 (function boot() {
   const cur = lsGet(LS_PREFIX + "current_student", null);
   if (cur && cur.seat && cur.name) { studentSeat = normSeat(cur.seat) || cur.seat; studentName = normName(cur.name); migrateLocal(cur.seat, cur.name); lsSet(LS_PREFIX + "current_student", { seat: studentSeat, name: studentName }); loadLocal(); currentView = "map"; renderWorldMap(); renderNav(); rw(); }

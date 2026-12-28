@@ -1293,7 +1293,334 @@ const SKILL_MAP = RAW_MODULES.map(m => m.practice.map(p => p.s));
 const SKILL_TIPS = Object.assign({}, ...RAW_MODULES.map(m => m.tips));
 </script>
 
+<script src="../shared/save-progress.js?v=1"></script>
 <script>
+// ================== 隨機加練：每單元自動出題（數字每次不同） ==================
+// 每個產生器回傳 { q, o:[正解, 錯1, 錯2, 錯3], h:[第一步, 第二步, 最後一步], s:觀念, fig? }
+// 錯誤選項取自常見錯誤；若重複會自動補上相近的數。
+const G = (() => {
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const nz = (a, b) => { let v; do v = ri(a, b); while (v === 0); return v; };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+  const lcm = (a, b) => Math.abs(a * b) / gcd(a, b);
+  const p = n => (n < 0 ? `(${n})` : `${n}`);              // 負數加括號
+  const sgn = n => (n < 0 ? `-${-n}` : `+${n}`);            // 一次項、常數項的符號
+  const fr = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; n /= g; d /= g; return d === 1 ? `${n}` : `${n < 0 ? "-" : ""}\\frac{${Math.abs(n)}}{${d}}`; };
+  const M = s => `$${s}$`;
+  // 選項：去重，不足 4 個就用 pad(k) 補
+  function opts(correct, cands, pad) {
+    const out = [correct];
+    for (const c of cands) if (c !== undefined && c !== null && !out.includes(c) && out.length < 4) out.push(c);
+    for (let k = 1; out.length < 4 && k < 60; k++) { const c = pad(k); if (!out.includes(c)) out.push(c); }
+    return out;
+  }
+  const nOpts = (ans, cands, unit = "") => opts(M(ans) + unit, cands.map(v => M(v) + unit), k => M(ans + (k % 2 ? 1 : -1) * Math.ceil(k / 2)) + unit);
+  // 二次式 x^2+bx+c 的字串
+  const quad = (a, b, c, v = "x") => { let s = a === 1 ? `${v}^2` : a === -1 ? `-${v}^2` : `${a}${v}^2`; if (b) s += b === 1 ? `+${v}` : b === -1 ? `-${v}` : `${sgn(b)}${v}`; if (c) s += sgn(c); return s; };
+  const lin = (a, b, v = "x") => (a === 1 ? v : a === -1 ? `-${v}` : `${a}${v}`) + (b ? sgn(b) : "");
+  const fac = (p0) => `(x${sgn(p0)})`;
+
+  const GEN = {
+    // ---------- 第一冊 ----------
+    "01": [
+      () => { const a = nz(-15, 15), b = nz(-9, 9), c = nz(-9, 9), d = nz(-12, 12); const ans = a + b * c - d;
+        return { s: "四則運算順序", q: R`計算 $${a}+${p(b)}\times${p(c)}-${p(d)}$ 之值為何？`, o: nOpts(ans, [(a + b) * c - d, a + b * c + d, -ans]),
+          h: [R`先乘除後加減：先算 $${p(b)}\times${p(c)}$。`, R`$${p(b)}\times${p(c)}=${b * c}$，算式變成 $${a}+${p(b * c)}-${p(d)}$。`, R`答案是 $${ans}$。`] }; },
+      () => { const a = nz(-9, 9), b = pick([2, 3, 4, 5]), c = b * nz(-6, 6), d = nz(-9, 9); const ans = a - c / b * d;
+        return { s: "四則運算順序", q: R`計算 $${a}-${p(c)}\div${b}\times${p(d)}$ 之值為何？`, o: nOpts(ans, [(a - c) / b * d, a - c / (b * d), a + c / b * d].filter(Number.isInteger)),
+          h: [R`乘除由左往右算：先 $${p(c)}\div${b}$，再乘 $${p(d)}$。`, R`$${p(c)}\div${b}\times${p(d)}=${c / b}\times${p(d)}=${c / b * d}$。`, R`$${a}-${p(c / b * d)}=${ans}$。`] }; },
+      () => { const d1 = pick([2, 3, 4, 5, 6]), d2 = pick([3, 4, 6, 8, 9].filter(x => x !== d1)), n1 = nz(-7, 7), n2 = nz(1, 7); const ans = fr(n1 * d2 - n2 * d1, d1 * d2);
+        return { s: "分數的加減", q: R`計算 $${fr(n1, d1)}-${fr(n2, d2)}$ 之值為何？`, o: opts(M(ans), [M(fr(n1 - n2, d1 + d2)), M(fr(n1 * d2 + n2 * d1, d1 * d2)), M(fr(n2 * d1 - n1 * d2, d1 * d2))], k => M(fr(n1 * d2 - n2 * d1 + k, d1 * d2))),
+          h: [R`通分：分母的最小公倍數是 $${lcm(d1, d2)}$。分母不能直接相減。`, R`$${fr(n1, d1)}-${fr(n2, d2)}=\frac{${n1 * d2}}{${d1 * d2}}-\frac{${n2 * d1}}{${d1 * d2}}=\frac{${n1 * d2 - n2 * d1}}{${d1 * d2}}$。`, R`約分得 $${ans}$。`] }; },
+      () => { const k = ri(3, 6), nums = Array.from({ length: k }, () => nz(-4, 4)); const ans = nums.reduce((a, b) => a * b, 1); const neg = nums.filter(x => x < 0).length;
+        return { s: "正負號判斷", q: R`計算 $${nums.map(p).join(R`\times`)}$ 之值為何？`, o: nOpts(ans, [-ans, nums.reduce((a, b) => a + b, 0), Math.abs(ans) + 1]),
+          h: [R`先數負號：共 $${neg}$ 個負號，${neg % 2 ? "奇數個 → 答案為負" : "偶數個 → 答案為正"}。`, R`數字部分：$${nums.map(Math.abs).join(R`\times`)}=${Math.abs(ans)}$。`, R`答案是 $${ans}$。`] }; }
+    ],
+    "02": [
+      () => { const a = ri(-12, -1), b = ri(1, 12); const ans = b - a;
+        return { s: "兩點距離與中點", q: R`數線上 $A(${a})$、$B(${b})$ 兩點的距離為何？`, o: nOpts(ans, [b + a, Math.abs(b + a) === ans ? ans + 2 : Math.abs(b + a), -ans]),
+          h: [R`距離＝大的數減小的數。`, R`$${b}-(${a})=${b}+${-a}$。`, R`距離是 $${ans}$。`] }; },
+      () => { let a = ri(-15, 5), b = ri(-5, 15); if ((a + b) % 2) b++; if (a === b) b += 2; const ans = (a + b) / 2;
+        return { s: "兩點距離與中點", q: R`數線上 $A(${a})$、$B(${b})$，則 $\overline{AB}$ 中點表示的數為何？`, o: nOpts(ans, [(b - a) / 2, a + b, -ans]),
+          h: [R`中點＝兩數相加除以 $2$。`, R`$\frac{(${a})+(${b})}{2}=\frac{${a + b}}{2}$。`, R`中點是 $${ans}$。`] }; },
+      () => { const c = nz(-6, 6), d = ri(2, 9);
+        return { s: "兩點距離與中點", q: R`數線上與 $${c}$ 距離 $${d}$ 單位的點，表示的數為何？`, o: [R`$${c + d}$ 或 $${c - d}$`, R`$${c + d}$`, R`$${d - c}$ 或 $${-c - d}$`, R`$${c - d}$`],
+          h: [R`往右 $${d}$ 或往左 $${d}$，兩邊都要。`, R`$${c}+${d}$ 和 $${c}-${d}$。`, R`答案是 $${c + d}$ 或 $${c - d}$。`] }; },
+      () => { const a = nz(-12, 12), b = nz(-12, 12), c = nz(-12, 12); const ans = Math.abs(a) - Math.abs(b) + Math.abs(c);
+        return { s: "絕對值", q: R`計算 $|${a}|-|${b}|+|${c}|$ 之值為何？`, o: nOpts(ans, [a - b + c, -ans, Math.abs(a - b + c)]),
+          h: [R`先把每個絕對值算出來，絕對值不會是負的。`, R`$|${a}|=${Math.abs(a)}$，$|${b}|=${Math.abs(b)}$，$|${c}|=${Math.abs(c)}$。`, R`$${Math.abs(a)}-${Math.abs(b)}+${Math.abs(c)}=${ans}$。`] }; }
+    ],
+    "03": [
+      () => { const a = pick([2, 3, 5, 7]), m = ri(2, 9), n = ri(2, 9), q = ri(1, m + n - 1); const e = m + n - q;
+        return { s: "指數律", q: R`$${a}^{${m}}\times${a}^{${n}}\div${a}^{${q}}$ 可化簡成下列何者？`, o: opts(M(`${a}^{${e}}`), [M(`${a}^{${m * n - q}}`), M(`${a}^{${m + n + q}}`), M(`${a}^{${m * n / q}}`)], k => M(`${a}^{${e + k}}`)),
+          h: [R`同底數相乘指數相加，相除指數相減。`, R`指數：$${m}+${n}-${q}$。`, R`$=${a}^{${e}}$。`] }; },
+      () => { const a = pick([2, 3, 5, 10]), m = ri(2, 5), n = ri(2, 5); const e = m * n;
+        return { s: "指數律", q: R`$(${a}^{${m}})^{${n}}$ 可化簡成下列何者？`, o: opts(M(`${a}^{${e}}`), [M(`${a}^{${m + n}}`), M(`${a * n}^{${m}}`), M(`${a}^{${m ** n}}`)], k => M(`${a}^{${e + k}}`)),
+          h: [R`乘方的乘方：指數相乘。`, R`$${m}\times${n}=${e}$。`, R`$=${a}^{${e}}$。`] }; },
+      () => { const d = pick([...Array(89)].map((_, i) => i + 11).filter(v => v % 10)) / 10, k = ri(3, 7), small = Math.random() < .5; const digits = String(Math.round(d * 10));
+        const numStr = small ? "0." + "0".repeat(k - 1) + digits : digits + "0".repeat(k - 1); const e = small ? -k : k; const ds = String(d);
+        return { s: "科學記號表示", q: R`將 $${numStr}$ 以科學記號表示，下列何者正確？`, o: opts(M(`${ds}\\times10^{${e}}`), [M(`${ds}\\times10^{${e - 1}}`), M(`${ds}\\times10^{${-e}}`), M(`${digits}\\times10^{${e - 1}}`)], k2 => M(`${ds}\\times10^{${e + k2 + 1}}`)),
+          h: [R`科學記號 $a\times10^n$ 中 $1\le a<10$，所以 $a=${ds}$。`, R`小數點要${small ? "往右" : "往左"}移 $${k}$ 位。`, R`$${numStr}=${ds}\times10^{${e}}$。`] }; },
+      () => { const a = ri(1, 4), b = ri(1, 2), m = ri(-6, 8), n = ri(-6, 8); const c = a * b, e = m + n;
+        return { s: "科學記號運算", q: R`計算 $(${a}\times10^{${m}})\times(${b}\times10^{${n}})$，結果為何？`, o: opts(M(`${c}\\times10^{${e}}`), [M(`${c}\\times10^{${m * n}}`), M(`${a + b}\\times10^{${e}}`), M(`${c}\\times10^{${m - n}}`)], k => M(`${c}\\times10^{${e + k}}`)),
+          h: [R`前面的數相乘，$10$ 的次方指數相加。`, R`$${a}\times${b}=${c}$，$10^{${m}}\times10^{${n}}=10^{${m}+${p(n)}}$。`, R`$=${c}\times10^{${e}}$。`] }; }
+    ],
+    "04": [
+      () => { const g = pick([2, 3, 4, 5, 6, 7, 8, 9, 12]); let x = pick([2, 3, 5, 7]), y = pick([3, 4, 5, 7, 11].filter(v => gcd(v, x) === 1)); const A = g * x, B = g * y;
+        return { s: "最大公因數", q: R`$${A}$ 和 $${B}$ 的最大公因數為何？`, o: nOpts(g, [g * x * y, A * B, g > 2 && g % 2 === 0 ? g / 2 : g * 2]),
+          h: [R`把兩數分解，找共同的質因數，次方取小的。`, R`$${A}=${g}\times${x}$，$${B}=${g}\times${y}$，而 $${x}$、$${y}$ 互質。`, R`最大公因數是 $${g}$。`] }; },
+      () => { const g = pick([2, 3, 4, 5, 6]); const x = pick([2, 3, 5]), y = pick([3, 4, 5, 7].filter(v => gcd(v, x) === 1)); const A = g * x, B = g * y, L = g * x * y;
+        return { s: "最小公倍數", q: R`$${A}$ 和 $${B}$ 的最小公倍數為何？`, o: nOpts(L, [g, A * B, L * 2]),
+          h: [R`所有質因數都要有，次方取大的。`, R`$${A}=${g}\times${x}$，$${B}=${g}\times${y}$，最小公倍數 $=${g}\times${x}\times${y}$。`, R`最小公倍數是 $${L}$。`] }; },
+      () => { const N = pick([12, 18, 20, 24, 28, 30, 36, 40, 42, 45, 48, 50, 60, 72]); const ds = []; for (let d = 1; d <= N; d++) if (N % d === 0) ds.push(d);
+        return { s: "因數與倍數", q: R`$${N}$ 的正因數共有幾個？`, o: nOpts(ds.length, [ds.length - 2, ds.length + 1, ds.length - 1], " 個"),
+          h: [R`一對一對找，兩數相乘等於 $${N}$。`, R`${ds.filter(d => d * d <= N).map(d => `$${d}\\times${N / d}$`).join("、")}。`, R`正因數：$${ds.join(",")}$，共 $${ds.length}$ 個。`] }; },
+      () => { const a = pick([6, 8, 9, 10, 12, 15]), b = pick([4, 6, 8, 10, 14].filter(v => v !== a)); const L = lcm(a, b);
+        return { s: "公因數公倍數應用", q: R`甲每 $${a}$ 天打掃一次教室，乙每 $${b}$ 天打掃一次。今天兩人一起打掃，至少再過幾天兩人又會同一天打掃？`, o: nOpts(L, [a * b === L ? a + b : a * b, gcd(a, b) === 1 ? a + b + 1 : gcd(a, b), a + b], " 天"),
+          h: [R`「再次同時」→ 公倍數；「至少」→ 最小公倍數。`, R`$${a}$ 和 $${b}$ 的最小公倍數。`, R`$${L}$ 天後。`] }; }
+    ],
+    "05": [
+      () => { const x = nz(-9, 9), a = ri(2, 9); let c = ri(1, 8); if (c === a) c++; const b = nz(-12, 12), d = (a - c) * x + b;
+        return { s: "解方程式", q: R`解方程式 $${lin(a, b)}=${lin(c, d)}$，得 $x=$？`, o: nOpts(x, [-x, (d + b) / (a - c), (d - b) / (a + c)].filter(Number.isInteger)),
+          h: [R`含 $x$ 的移到左邊、數字移到右邊，移項要變號。`, R`$${a}x-${c}x=${d}-${p(b)}$，即 $${a - c}x=${d - b}$。`, R`$x=${x}$。`] }; },
+      () => { const x = nz(-8, 8), a = ri(2, 6), b = nz(-7, 7), c = a * (x + b);
+        return { s: "解方程式", q: R`解方程式 $${a}(x${sgn(b)})=${c}$，得 $x=$？`, o: nOpts(x, [c / a + b, c - b, -x].filter(Number.isInteger)),
+          h: [R`先展開或兩邊同除以 $${a}$。`, R`$x${sgn(b)}=${c / a}$。`, R`$x=${c / a}-${p(b)}=${x}$。`] }; },
+      () => { const x = ri(3, 15), a = ri(2, 6), b = ri(1, 20), r = a * x - b;
+        return { s: "列式與應用題", q: R`某數的 $${a}$ 倍減 $${b}$ 等於 $${r}$，則某數為何？`, o: nOpts(x, [(r - b) / a, r + b, (r + b) / a + 1].filter(Number.isInteger)),
+          h: [R`設某數為 $x$：$${a}x-${b}=${r}$。`, R`$${a}x=${r + b}$。`, R`$x=${x}$。`] }; }
+    ],
+    // ---------- 第二冊 ----------
+    "06": [
+      () => { let x = nz(-6, 6), y = nz(-6, 6), a1, b1, a2, b2; do { a1 = nz(-5, 5); b1 = nz(-5, 5); a2 = nz(-5, 5); b2 = nz(-5, 5); } while (a1 * b2 - a2 * b1 === 0); const c1 = a1 * x + b1 * y, c2 = a2 * x + b2 * y;
+        const L1 = `${lin(a1, 0)}${b1 > 0 ? "+" : "-"}${Math.abs(b1) === 1 ? "" : Math.abs(b1)}y=${c1}`, L2 = `${lin(a2, 0)}${b2 > 0 ? "+" : "-"}${Math.abs(b2) === 1 ? "" : Math.abs(b2)}y=${c2}`;
+        return { s: "加減消去法", q: R`解聯立方程式 $\begin{cases}${L1}\\${L2}\end{cases}$，得 $(x,y)=$？`, o: opts(M(`(${x},${y})`), [M(`(${y},${x})`), M(`(${-x},${y})`), M(`(${x},${-y})`), M(`(${-x},${-y})`)], k => M(`(${x + k},${y})`)),
+          h: [R`用加減消去法：讓某個未知數的係數變成一樣（或相反），再相減（或相加）。`, R`消去後可得 $x=${x}$，再代回任一式求 $y$。`, R`$(x,y)=(${x},${y})$。記得代回兩式驗算。`] }; },
+      () => { const r = ri(3, 15), c = ri(3, 15), H = r + c, F = 2 * c + 4 * r;
+        return { s: "聯立方程式應用題", q: R`籠子裡有雞和兔，共 $${H}$ 個頭、$${F}$ 隻腳，則兔子有幾隻？`, o: nOpts(r, [c, F / 4, H - 1 === r ? H - 2 : H - 1].map(Math.round), " 隻"),
+          h: [R`設雞 $x$ 隻、兔 $y$ 隻：$x+y=${H}$，$2x+4y=${F}$。`, R`第二式除以 $2$：$x+2y=${F / 2}$，減去第一式。`, R`$y=${r}$，兔子 $${r}$ 隻（雞 $${c}$ 隻）。`] }; },
+      () => { const x = nz(-6, 8), m = nz(-3, 3), k = nz(-5, 5), y = m * x + k, n = m + pick([1, 2, -1, -2].filter(v => m + v !== 0 && v !== 0)), k2 = y - n * x;
+        return { s: "代入消去法", q: R`解聯立方程式 $\begin{cases}y=${lin(m, k)}\\y=${lin(n, k2)}\end{cases}$，則 $x+y=$？`, o: nOpts(x + y, [x - y, y, x]),
+          h: [R`兩式都是 $y=\cdots$，令右邊相等：$${lin(m, k)}=${lin(n, k2)}$。`, R`解得 $x=${x}$，代回得 $y=${y}$。`, R`$x+y=${x + y}$。`] }; }
+    ],
+    "07": [
+      () => { const a = nz(-9, 9), b = nz(-9, 9); const Q = a > 0 ? (b > 0 ? 1 : 4) : (b > 0 ? 2 : 3); const nm = ["", "第一象限", "第二象限", "第三象限", "第四象限"];
+        return { s: "象限判斷", q: R`點 $(${a},${b})$ 在坐標平面上的第幾象限？`, o: [nm[Q], ...[1, 2, 3, 4].filter(v => v !== Q).map(v => nm[v])],
+          h: [R`看正負號：$x=${a}$ ${a > 0 ? "> 0" : "< 0"}，$y=${b}$ ${b > 0 ? "> 0" : "< 0"}。`, R`$(${a > 0 ? "+" : "-"},${b > 0 ? "+" : "-"})$。`, R`${nm[Q]}。`] }; },
+      () => { const x = nz(-6, 6), y = nz(-6, 6), r = nz(-5, 5), u = nz(-5, 5);
+        const dir = `${r > 0 ? "向右" : "向左"}移動 $${Math.abs(r)}$ 單位，再${u > 0 ? "向上" : "向下"}移動 $${Math.abs(u)}$ 單位`;
+        return { s: "點的平移與距離", q: R`將點 $(${x},${y})$ ${dir}，得到的點坐標為何？`, o: opts(M(`(${x + r},${y + u})`), [M(`(${x - r},${y - u})`), M(`(${x + u},${y + r})`), M(`(${x + r},${y - u})`), M(`(${x - r},${y + u})`)], k => M(`(${x + r + k},${y + u})`)),
+          h: [R`左右移動改 $x$（右加左減），上下移動改 $y$（上加下減）。`, R`$x=${x}${sgn(r)}$，$y=${y}${sgn(u)}$。`, R`得 $(${x + r},${y + u})$。`] }; },
+      () => { const x = nz(-9, 9), y = nz(-9, 9), ax = Math.random() < .5;
+        return { s: "點的平移與距離", q: R`點 $(${x},${y})$ 到 ${ax ? "$x$" : "$y$"} 軸的距離為何？`, o: nOpts(ax ? Math.abs(y) : Math.abs(x), [ax ? Math.abs(x) : Math.abs(y), ax ? y : x, Math.abs(x) + Math.abs(y)]),
+          h: [ax ? R`到 $x$ 軸的距離是上下的距離，看 $y$ 坐標。` : R`到 $y$ 軸的距離是左右的距離，看 $x$ 坐標。`, ax ? R`$|${y}|$。` : R`$|${x}|$。`, R`距離是 $${ax ? Math.abs(y) : Math.abs(x)}$。`] }; },
+      () => { const m = nz(-4, 4), x0 = nz(-5, 5), c = -m * x0;
+        return { s: "直線與軸的交點", q: R`直線 $y=${lin(m, c)}$ 與 $x$ 軸的交點坐標為何？`, o: opts(M(`(${x0},0)`), [M(`(0,${c})`), M(`(${-x0},0)`), M(`(0,${x0})`)], k => M(`(${x0 + k},0)`)),
+          h: [R`在 $x$ 軸上的點，$y=0$。`, R`$0=${lin(m, c)}$ → $${m}x=${-c}$。`, R`$x=${x0}$，交點 $(${x0},0)$。`] }; },
+      () => { const m = nz(-4, 4), c = nz(-6, 6), x = nz(-5, 5), y = m * x + c;
+        return { s: "直線上的點", q: R`若點 $(${x},k)$ 在直線 $y=${lin(m, c)}$ 上，則 $k=$？`, o: nOpts(y, [m * x - c, -y, m + c]),
+          h: [R`點在直線上 → 把 $x=${x}$ 代入。`, R`$k=${m}\times${p(x)}${sgn(c)}=${m * x}${sgn(c)}$。`, R`$k=${y}$。`] }; }
+    ],
+    "17": [
+      () => { const a = ri(1, 9), b = ri(2, 9), k = ri(2, 6); if (gcd(a, b) !== 1) return GEN["17"][0](); const c = b * k, x = a * k;
+        return { s: "比例式", q: R`若 $${a}:${b}=x:${c}$，則 $x=$？`, o: nOpts(x, [c * b / a, c - b + a, c / a].filter(Number.isInteger)),
+          h: [R`內項乘積＝外項乘積：$${b}x=${a}\times${c}$。`, R`$${b}x=${a * c}$。`, R`$x=${x}$。`] }; },
+      () => { const a = nz(-5, 5), x0 = nz(-6, 6), b = nz(-9, 9), c = a * x0 + b, gt = Math.random() < .5; const flip = a < 0; const sym = (gt !== flip) ? ">" : "<", wrong = sym === ">" ? "<" : ">";
+        return { s: "解不等式", q: R`解不等式 $${lin(a, b)}${gt ? ">" : "<"}${c}$，得下列何者？`, o: [M(`x${sym}${x0}`), M(`x${wrong}${x0}`), M(`x${sym}${-x0}`), M(`x${wrong}${-x0}`)],
+          h: [R`移項：$${a}x${gt ? ">" : "<"}${c}-${p(b)}=${c - b}$。`, flip ? R`兩邊同除以負數 $${a}$，不等號要變方向！` : R`兩邊同除以正數 $${a}$，不等號不變。`, R`$x${sym}${x0}$。`] }; },
+      () => { const pp = ri(1, 7), qq = ri(2, 8), k = ri(2, 9); if (gcd(pp, qq) !== 1 || pp === qq) return GEN["17"][2](); const S = (pp + qq) * k;
+        return { s: "比例式", q: R`已知 $x:y=${pp}:${qq}$，且 $x+y=${S}$，則 $x=$？`, o: nOpts(pp * k, [qq * k, S / pp, S - pp].filter(Number.isInteger)),
+          h: [R`設 $x=${pp}k$、$y=${qq}k$。`, R`$${pp}k+${qq}k=${S}$ → $k=${k}$。`, R`$x=${pp}\times${k}=${pp * k}$。`] }; }
+    ],
+    "08": [
+      () => { const n = 5, mean = ri(60, 90), arr = Array.from({ length: n - 1 }, () => mean + ri(-12, 12)); arr.push(mean * n - arr.reduce((a, b) => a + b, 0)); const sorted = arr.slice().sort((a, b) => a - b);
+        return { s: "平均數", q: R`五次小考成績為 $${arr.join("、")}$ 分，平均為幾分？`, o: nOpts(mean, [sorted[2], mean + 2, mean - 3], " 分"),
+          h: [R`平均數＝總和 ÷ 個數。`, R`總和 $=${arr.join("+")}=${mean * n}$。`, R`$${mean * n}\div5=${mean}$ 分。`] }; },
+      () => { const even = Math.random() < .5, n = even ? 6 : 5; let arr = Array.from({ length: n }, () => ri(1, 30)); const s = arr.slice().sort((a, b) => a - b); if (even && (s[2] + s[3]) % 2) { arr[0]++; return GEN["08"][1](); } const med = even ? (s[2] + s[3]) / 2 : s[2];
+        return { s: "中位數", q: R`資料 $${arr.join("、")}$ 的中位數為何？`, o: nOpts(med, [arr[Math.floor(n / 2)], even ? s[2] : s[1], Math.round(arr.reduce((a, b) => a + b, 0) / n)]),
+          h: [R`先由小到大排列。`, R`$${s.join(",")}$，${even ? "共 6 個，取第 3、4 個的平均" : "共 5 個，取第 3 個"}。`, R`中位數是 $${med}$。`] }; },
+      () => { const md = ri(2, 9), others = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(v => v !== md)).slice(0, 3); const arr = shuffleArray([md, md, md, others[0], others[0], others[1], others[2]]);
+        return { s: "眾數", q: R`資料 $${arr.join("、")}$ 的眾數為何？`, o: nOpts(md, [3, others[0], others[1]].filter(v => v !== md)),
+          h: [R`數一數每個數出現幾次。`, R`$${md}$ 出現 $3$ 次，$${others[0]}$ 出現 $2$ 次，其他各 $1$ 次。`, R`眾數是 $${md}$（不是次數 $3$）。`] }; },
+      () => { const pc = pick([10, 15, 20, 25, 30, 35, 40, 45, 60]);
+        return { s: "圓形圖", q: R`圓形圖中，某一項占全部的 $${pc}\%$，則它的扇形圓心角為幾度？`, o: nOpts(3.6 * pc, [pc, 1.8 * pc, 3.6 * pc + 36], "°"),
+          h: [R`整個圓 $360°$ 代表 $100\%$。`, R`$360°\times${pc}\%$。`, R`$=${3.6 * pc}°$。`] }; }
+    ],
+    "09": [
+      () => { const r = ri(1, 2), c = ri(2, 3), g = Array.from({ length: r }, () => Array.from({ length: c }, () => ri(1, 4))); const tot = g.flat().reduce((a, b) => a + b, 0);
+        return { s: "三視圖", fig: { t: "stack", g }, q: R`如圖是一堆積木的上視圖，格子上的數字表示該位置疊了幾個正方體，共有幾個積木？`, o: nOpts(tot, [r * c, Math.max(...g.flat()) * c, tot + 2], " 個"),
+          h: [R`把格子上的數字全部加起來。`, R`$${g.flat().join("+")}$。`, R`共 $${tot}$ 個。`] }; },
+      () => { const g = [Array.from({ length: 3 }, () => ri(1, 4)), Array.from({ length: 3 }, () => ri(1, 4))]; const fv = [0, 1, 2].map(k => Math.max(g[0][k], g[1][k])), sm = [0, 1, 2].map(k => g[0][k] + g[1][k]);
+        const f = a => a.join("、");
+        return { s: "三視圖", fig: { t: "stack", g, front: true }, q: R`如圖是一堆積木的上視圖（數字表示疊的個數，下方為前面），前視圖由左到右各有幾個正方形高？`, o: opts(f(fv), [f(sm), f(g[1]), f(g[0]), f(fv.slice().reverse())], k => f(fv.map((v, i) => i === 0 ? v + k : v))),
+          h: [R`前視圖：每一直行只看得到最高的那一疊（取最大值，不是相加）。`, R`左行 $\max(${g[0][0]},${g[1][0]})$、中行 $\max(${g[0][1]},${g[1][1]})$、右行 $\max(${g[0][2]},${g[1][2]})$。`, R`由左到右 ${f(fv)}。`] }; },
+      () => { const n = pick([3, 4, 5, 6, 8, 10, 12]); const nm = { 3: "正三角形", 4: "正方形", 5: "正五邊形", 6: "正六邊形", 8: "正八邊形", 10: "正十邊形", 12: "正十二邊形" }[n];
+        return { s: "對稱軸數量", q: R`${nm}共有幾條對稱軸？`, o: nOpts(n, [n / 2, 2 * n, n - 1].filter(Number.isInteger), " 條"),
+          h: [R`正 $n$ 邊形有 $n$ 條對稱軸。`, R`${nm}是正 $${n}$ 邊形。`, R`共 $${n}$ 條。`] }; }
+    ],
+    // ---------- 第三冊 ----------
+    "10": [
+      () => { const a = nz(-9, 9);
+        return { s: "和差平方公式", q: R`$(x${sgn(a)})^2$ 展開後為何？`, o: opts(M(quad(1, 2 * a, a * a)), [M(quad(1, 0, a * a)), M(quad(1, a, a * a)), M(quad(1, 2 * a, 2 * a)), M(quad(1, -2 * a, a * a))], k => M(quad(1, 2 * a, a * a + k))),
+          h: [R`$(a${a > 0 ? "+" : "-"}b)^2=a^2${a > 0 ? "+" : "-"}2ab+b^2$，中間項不能漏。`, R`$x^2${a > 0 ? "+" : "-"}2\cdot x\cdot${Math.abs(a)}+${Math.abs(a)}^2$。`, R`$=${quad(1, 2 * a, a * a)}$。`] }; },
+      () => { const a = nz(-8, 8); let b = nz(-8, 8); if (b === a || b === -a) b = a > 0 ? a + 1 : a - 1 || 2;
+        return { s: "多項式乘法", q: R`$(x${sgn(a)})(x${sgn(b)})$ 展開後為何？`, o: opts(M(quad(1, a + b, a * b)), [M(quad(1, a * b, a + b)), M(quad(1, a - b, -a * b)), M(quad(1, 0, a * b)), M(quad(1, -(a + b), a * b))], k => M(quad(1, a + b, a * b + k))),
+          h: [R`分配律：$x\cdot x+x\cdot${p(b)}+${p(a)}\cdot x+${p(a)}\cdot${p(b)}$。`, R`$x^2+(${a}${sgn(b)})x+(${a * b})$。`, R`$=${quad(1, a + b, a * b)}$。`] }; },
+      () => { const k = ri(1, 9), mode = pick(["p", "m", "d"]); const N = mode === "p" ? 100 + k : 100 - k; const ans = mode === "d" ? 10000 - k * k : N * N;
+        const q = mode === "d" ? R`利用乘法公式計算 $${100 + k}\times${100 - k}$，結果為何？` : R`利用乘法公式計算 $${N}^2$，結果為何？`;
+        return { s: "乘法公式速算", q, o: nOpts(ans, mode === "d" ? [10000 + k * k, 10000 - 2 * k, 10000 - k] : [10000 + (mode === "p" ? 1 : -1) * 2 * k * 10, 10000 + k * k, N * N - k * k]),
+          h: [mode === "d" ? R`$(100+${k})(100-${k})$ 用平方差公式。` : R`$${N}=(100${mode === "p" ? "+" : "-"}${k})$，用${mode === "p" ? "和" : "差"}的平方公式。`, mode === "d" ? R`$=100^2-${k}^2=10000-${k * k}$。` : R`$=10000${mode === "p" ? "+" : "-"}${200 * k}+${k * k}$。`, R`$=${ans}$。`] }; },
+      () => { const a = ri(20, 80), b = a - ri(1, 6);
+        return { s: "平方差公式", q: R`計算 $${a}^2-${b}^2$，結果為何？`, o: nOpts((a + b) * (a - b), [(a - b) ** 2, a + b, (a - b) * (a - b) * 2]),
+          h: [R`平方差公式：$a^2-b^2=(a+b)(a-b)$。`, R`$(${a}+${b})(${a}-${b})=${a + b}\times${a - b}$。`, R`$=${(a + b) * (a - b)}$。`] }; }
+    ],
+    "11": [
+      () => { const k = pick([2, 3, 4, 5, 6]), m = pick([2, 3, 5, 6, 7]); const N = k * k * m;
+        return { s: "根式化簡", q: R`化簡 $\sqrt{${N}}$，結果為何？`, o: opts(M(`${k}\\sqrt{${m}}`), [M(`${m}\\sqrt{${k}}`), M(`${k * k}\\sqrt{${m}}`), M(`${k}\\sqrt{${m * k}}`)], j => M(`${k + j}\\sqrt{${m}}`)),
+          h: [R`把 $${N}$ 拆成「平方數 × 其他」：$${N}=${k * k}\times${m}$。`, R`$\sqrt{${k * k}}\times\sqrt{${m}}=${k}\times\sqrt{${m}}$。`, R`$=${k}\sqrt{${m}}$。`] }; },
+      () => { const m = pick([2, 3, 5]), a = ri(2, 4), b = ri(2, 5); if (a === b) return GEN["11"][1](); const A = a * a * m, B = b * b * m;
+        return { s: "根式運算", q: R`計算 $\sqrt{${A}}+\sqrt{${B}}$，結果為何？`, o: opts(M(`${a + b}\\sqrt{${m}}`), [M(`\\sqrt{${A + B}}`), M(`${a * b}\\sqrt{${m}}`), M(`${a + b}\\sqrt{${2 * m}}`)], j => M(`${a + b + j}\\sqrt{${m}}`)),
+          h: [R`先化簡：$\sqrt{${A}}=${a}\sqrt{${m}}$，$\sqrt{${B}}=${b}\sqrt{${m}}$。`, R`根號內一樣才能相加：$${a}\sqrt{${m}}+${b}\sqrt{${m}}$。`, R`$=${a + b}\sqrt{${m}}$。`] }; },
+      () => { const [x, y, z] = pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10], [9, 12, 15], [7, 24, 25]]); const askHyp = Math.random() < .5;
+        return askHyp ? { s: "畢氏定理", fig: { t: "rt", a: String(x), b: String(y), c: "x", na: x, nb: y }, q: R`如圖，直角三角形兩股長為 $${x}$ 和 $${y}$，則斜邊 $x=$？`, o: nOpts(z, [x + y, z + 1, y - x + z]),
+            h: [R`斜邊² ＝ 股² ＋ 股²。`, R`$x^2=${x}^2+${y}^2=${x * x}+${y * y}=${z * z}$。`, R`$x=${z}$。`] }
+          : { s: "畢氏定理", q: R`直角三角形的斜邊長 $${z}$，一股長 $${x}$，則另一股長為何？`, o: nOpts(y, [z - x, z + x, y + 1]),
+            h: [R`股² ＝ 斜邊² － 另一股²。`, R`$${z}^2-${x}^2=${z * z}-${x * x}=${y * y}$。`, R`另一股 $=${y}$。`] }; },
+      () => { const a = nz(-9, 9); let b = nz(-9, 9); if (a === b || a === -b) return GEN["11"][3]();
+        return { s: "解一元二次方程式", q: R`解方程式 $(x${sgn(-a)})(x${sgn(-b)})=0$，得 $x=$？`, o: [R`$${a}$ 或 $${b}$`, R`$${-a}$ 或 $${-b}$`, R`$${a}$ 或 $${-b}$`, R`$${-a}$ 或 $${b}$`],
+          h: [R`兩數相乘 $=0$，至少有一個是 $0$。`, R`$x${sgn(-a)}=0$ 或 $x${sgn(-b)}=0$。`, R`$x=${a}$ 或 $${b}$。`] }; },
+      () => { const k = ri(1, 9), sq = k * k;
+        return { s: "平方根", q: R`$${sq}$ 的平方根為何？`, o: [R`$\pm${k}$`, R`$${k}$`, R`$-${k}$`, R`$\pm${sq * 2}$`],
+          h: [R`哪些數平方會等於 $${sq}$？`, R`$${k}^2=${sq}$，$(-${k})^2=${sq}$。`, R`平方根是 $\pm${k}$（$\sqrt{${sq}}$ 才只有 $${k}$）。`] }; }
+    ],
+    "12": [
+      () => { const a = nz(-8, 8); let b = nz(-8, 8); if (b === a || b === -a) b = a + (a > 0 ? 1 : -1); if (!b || b === -a) return GEN["12"][0]();
+        return { s: "十字交乘法", q: R`因式分解 $${quad(1, a + b, a * b)}$，結果為何？`, o: opts(M(fac(a) + fac(b)), [M(fac(-a) + fac(-b)), M(fac(a) + fac(-b)), M(fac(-a) + fac(b))], k => M(fac(a + k) + fac(b))),
+          h: [R`找兩數：相乘 $=${a * b}$、相加 $=${a + b}$。`, R`$${a}\times${p(b)}=${a * b}$，$${a}+${p(b)}=${a + b}$。`, R`$${fac(a)}${fac(b)}$。`] }; },
+      () => { const r1 = nz(-8, 8); let r2 = nz(-8, 8); if (r2 === r1 || r2 === -r1) return GEN["12"][1](); const B = -(r1 + r2), C = r1 * r2;
+        return { s: "因式分解解方程式", q: R`解方程式 $${quad(1, B, C)}=0$，得 $x=$？`, o: [R`$${r1}$ 或 $${r2}$`, R`$${-r1}$ 或 $${-r2}$`, R`$${r1}$ 或 $${-r2}$`, R`$${-r1}$ 或 $${r2}$`],
+          h: [R`十字交乘：相乘 $${C}$、相加 $${B}$ 的兩數是 $${-r1}$、$${-r2}$。`, R`$${fac(-r1)}${fac(-r2)}=0$。`, R`$x=${r1}$ 或 $${r2}$。`] }; },
+      () => { const g = ri(2, 6), b = nz(-9, 9);
+        return { s: "提公因式", q: R`因式分解 $${g}x^2${sgn(g * b)}x$，結果為何？`, o: opts(M(`${g}x(x${sgn(b)})`), [M(`${g}(x^2${sgn(b)})`), M(`x(${g}x${sgn(b)})`), M(`${g}x(x${sgn(g * b)})`)], k => M(`${g}x(x${sgn(b + k)})`)),
+          h: [R`每一項都有 $${g}$ 和 $x$，公因式是 $${g}x$。`, R`$${g}x^2\div${g}x=x$，$${g * b}x\div${g}x=${b}$。`, R`$${g}x(x${sgn(b)})$。`] }; }
+    ],
+    // ---------- 第四冊 ----------
+    "13": [
+      () => { const a = nz(-10, 20), d = nz(-6, 7), n = ri(6, 20), an = a + (n - 1) * d;
+        return { s: "等差數列", q: R`等差數列 $${a},${a + d},${a + 2 * d},\cdots$ 的第 $${n}$ 項為何？`, o: nOpts(an, [a + n * d, a + (n - 2) * d, n * d]),
+          h: [R`公差 $d=${a + d}-${p(a)}=${d}$，$a_n=a_1+(n-1)d$。`, R`$a_{${n}}=${a}+(${n}-1)\times${p(d)}=${a}+${p((n - 1) * d)}$。`, R`$a_{${n}}=${an}$。`] }; },
+      () => { const a = ri(1, 10), d = ri(1, 5), n = ri(5, 15), an = a + (n - 1) * d, S = n * (a + an) / 2;
+        return { s: "等差級數", q: R`計算等差級數 $${a}+${a + d}+${a + 2 * d}+\cdots+${an}$ 之和為何？`, o: nOpts(S, [n * (a + an), (n - 1) * (a + an) / 2, S + an].filter(Number.isInteger)),
+          h: [R`先求項數：$${an}=${a}+(n-1)\times${d}$ → $n=${n}$。`, R`$S_{${n}}=\frac{${n}\times(${a}+${an})}{2}$。`, R`$=${S}$。`] }; },
+      () => { const a = pick([1, 2, 3, -2, 5]), r = pick([2, 3, -2]), n = ri(4, 6), an = a * r ** (n - 1);
+        return { s: "等比數列", q: R`等比數列 $${a},${a * r},${a * r * r},\cdots$ 的第 $${n}$ 項為何？`, o: nOpts(an, [a * r ** n, a * r * (n - 1), -an]),
+          h: [R`公比 $r=${a * r}\div${p(a)}=${r}$，$a_n=a_1r^{n-1}$。`, R`$a_{${n}}=${a}\times${p(r)}^{${n - 1}}$。`, R`$=${an}$。`] }; },
+      () => { const a = ri(2, 30), b = a + 2 * nz(-9, 12);
+        return { s: "等差中項", q: R`若 $${a}$，$x$，$${b}$ 成等差數列，則 $x=$？`, o: nOpts((a + b) / 2, [b - a, (b - a) / 2, a + b]),
+          h: [R`等差中項＝前後兩數的平均。`, R`$x=\frac{${a}+${p(b)}}{2}$。`, R`$x=${(a + b) / 2}$。`] }; }
+    ],
+    "14": [
+      () => { const A = ri(25, 85), B = ri(20, 155 - A), C = 180 - A - B;
+        return { s: "三角形內角和", q: R`$\triangle ABC$ 中，$\angle A=${A}°$，$\angle B=${B}°$，則 $\angle C=$？`, o: nOpts(C, [A + B, 360 - A - B, 90 - Math.abs(A - B) > 0 ? 90 - Math.abs(A - B) : C + 10], "°"),
+          h: [R`三角形內角和 $180°$。`, R`$180°-${A}°-${B}°$。`, R`$\angle C=${C}°$。`] }; },
+      () => { const A = ri(25, 80), B = ri(25, 150 - A);
+        return { s: "外角定理", q: R`$\triangle ABC$ 中，$\angle A=${A}°$，$\angle B=${B}°$，則 $\angle C$ 的外角為幾度？`, o: nOpts(A + B, [180 - A - B, 180 - A, 360 - A - B], "°"),
+          h: [R`外角＝兩個內對角的和。`, R`$\angle A+\angle B=${A}°+${B}°$。`, R`$=${A + B}°$。`] }; },
+      () => { const n = pick([5, 6, 8, 9, 10, 12]), each = (n - 2) * 180 / n, ask = Math.random() < .5;
+        const nm = { 5: "五", 6: "六", 8: "八", 9: "九", 10: "十", 12: "十二" }[n];
+        return ask ? { s: "多邊形角度", q: R`正${nm}邊形的一個內角為幾度？`, o: nOpts(each, [360 / n, 180 - each + 10, (n - 2) * 180], "°"), h: [R`內角和 $(n-2)\times180°=(${n}-2)\times180°=${(n - 2) * 180}°$。`, R`每個內角一樣：$${(n - 2) * 180}°\div${n}$。`, R`$=${each}°$。`] }
+          : { s: "多邊形角度", q: R`${nm}邊形的內角和為幾度？`, o: nOpts((n - 2) * 180, [n * 180, 360, (n - 1) * 180], "°"), h: [R`$n$ 邊形內角和 $(n-2)\times180°$。`, R`$(${n}-2)\times180°$。`, R`$=${(n - 2) * 180}°$。`] }; },
+      () => { const t = ri(20, 80) * 2;
+        return { s: "等腰三角形", q: R`等腰三角形的頂角為 $${t}°$，則一個底角為幾度？`, o: nOpts((180 - t) / 2, [180 - t, t / 2, 90 - t / 4].filter(Number.isInteger), "°"),
+          h: [R`兩底角相等，內角和 $180°$。`, R`兩底角和 $=180°-${t}°=${180 - t}°$。`, R`一個底角 $=${(180 - t) / 2}°$。`] }; },
+      () => { const r = ri(2, 12), area = Math.random() < .5;
+        return area ? { s: "圓周長與面積", q: R`半徑為 $${r}$ 的圓，面積為何？`, o: opts(M(`${r * r}\\pi`), [M(`${2 * r}\\pi`), M(`${r}\\pi`), M(`${4 * r * r}\\pi`)], k => M(`${r * r + k}\\pi`)), h: [R`圓面積 $=\pi r^2$。`, R`$\pi\times${r}^2$。`, R`$=${r * r}\pi$。`] }
+          : { s: "圓周長與面積", q: R`半徑為 $${r}$ 的圓，圓周長為何？`, o: opts(M(`${2 * r}\\pi`), [M(`${r * r}\\pi`), M(`${r}\\pi`), M(`${4 * r}\\pi`)], k => M(`${2 * r + k}\\pi`)), h: [R`圓周長 $=2\pi r$。`, R`$2\times\pi\times${r}$。`, R`$=${2 * r}\pi$。`] }; }
+    ],
+    // ---------- 第五冊 ----------
+    "18": [
+      () => { const k = pick([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5]]), AB = k[0] * ri(1, 3), DE = AB / k[0] * k[1], BC = k[0] * ri(2, 5), EF = BC / k[0] * k[1];
+        return { s: "相似三角形", q: R`已知 $\triangle ABC\sim\triangle DEF$，$\overline{AB}=${AB}$，$\overline{DE}=${DE}$，$\overline{BC}=${BC}$，則 $\overline{EF}=$？`, o: nOpts(EF, [BC + DE - AB, BC * AB / DE, BC * DE / AB + 1].filter(Number.isInteger)),
+          h: [R`對應邊成比例：$\overline{AB}:\overline{DE}=\overline{BC}:\overline{EF}$。`, R`$${AB}:${DE}=${BC}:\overline{EF}$ → $${AB}\,\overline{EF}=${DE * BC}$。`, R`$\overline{EF}=${EF}$。`] }; },
+      () => { const a = ri(1, 5), b = ri(2, 7); if (gcd(a, b) !== 1 || a === b) return GEN["18"][1]();
+        return { s: "相似比", q: R`兩個相似三角形的相似比為 $${a}:${b}$，則它們的面積比為何？`, o: [M(`${a * a}:${b * b}`), M(`${a}:${b}`), M(`${a ** 3}:${b ** 3}`), M(`${2 * a}:${2 * b + 1}`)],
+          h: [R`面積比＝相似比的平方。`, R`$${a}^2:${b}^2$。`, R`$=${a * a}:${b * b}$。`] }; },
+      () => { const AD = ri(2, 6), DB = ri(2, 6), k = ri(1, 3), AE = AD * k, EC = DB * k;
+        return { s: "平行線截比例線段", q: R`$\triangle ABC$ 中，$D$ 在 $\overline{AB}$ 上、$E$ 在 $\overline{AC}$ 上，$\overline{DE}\parallel\overline{BC}$。若 $\overline{AD}=${AD}$，$\overline{DB}=${DB}$，$\overline{AE}=${AE}$，則 $\overline{EC}=$？`, o: nOpts(EC, [AE + DB - AD, AE * AD / DB, AE + DB].filter(Number.isInteger)),
+          h: [R`$\overline{AD}:\overline{DB}=\overline{AE}:\overline{EC}$。`, R`$${AD}:${DB}=${AE}:\overline{EC}$ → $${AD}\,\overline{EC}=${DB * AE}$。`, R`$\overline{EC}=${EC}$。`] }; }
+    ],
+    "19": [
+      () => { const c = ri(20, 85) * 2;
+        return { s: "圓心角與圓周角", q: R`同一圓中，某弧所對的圓心角為 $${c}°$，則同弧所對的圓周角為幾度？`, o: nOpts(c / 2, [c, 2 * c, 180 - c], "°"),
+          h: [R`圓周角＝同弧圓心角的一半。`, R`$${c}°\div2$。`, R`$=${c / 2}°$。`] }; },
+      () => { const [x, y, z] = pick([[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [9, 12, 15]]);
+        return { s: "切線性質", q: R`圓 $O$ 半徑為 $${x}$，圓外一點 $P$ 到圓心的距離為 $${z}$，從 $P$ 畫切線、切點為 $A$，則 $\overline{PA}=$？`, o: nOpts(y, [z - x, z + x, y + 1]),
+          h: [R`切線垂直半徑：$\angle OAP=90°$。`, R`$\overline{PA}^2=${z}^2-${x}^2=${y * y}$。`, R`$\overline{PA}=${y}$。`] }; },
+      () => { const [x, y, z] = pick([[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17]]);
+        return { s: "弦與弦心距", q: R`圓的半徑為 $${z}$，有一弦長為 $${2 * y}$，則弦心距為何？`, o: nOpts(x, [z - y, 2 * y - z > 0 ? 2 * y - z : x + 2, y]),
+          h: [R`圓心到弦的垂線平分弦：半弦長 $=${y}$。`, R`$${z}^2=d^2+${y}^2$ → $d^2=${x * x}$。`, R`弦心距 $=${x}$。`] }; },
+      () => { const A = ri(40, 140);
+        return { s: "圓心角與圓周角", q: R`圓內接四邊形 $ABCD$ 中，$\angle A=${A}°$，則 $\angle C=$？`, o: nOpts(180 - A, [A, 360 - A, 90 - A / 2 > 0 && Number.isInteger(90 - A / 2) ? 90 - A / 2 : 180 - A + 10], "°"),
+          h: [R`圓內接四邊形對角互補。`, R`$\angle C=180°-${A}°$。`, R`$\angle C=${180 - A}°$。`] }; }
+    ],
+    // ---------- 第六冊 ----------
+    "15": [
+      () => { const r = ri(1, 8), w = ri(1, 8), b = ri(0, 5), T = r + w + b; const col = pick(["紅", "白"]), n = col === "紅" ? r : w;
+        return { s: "古典機率", q: R`袋中有 $${r}$ 顆紅球、$${w}$ 顆白球${b ? R`、$${b}$ 顆藍球` : ""}，大小相同。隨機取一顆，取到${col}球的機率為何？`, o: opts(M(fr(n, T)), [M(fr(n, T - n || 1)), M(fr(1, T)), M(fr(T - n, T))], k => M(fr(n + k, T + k))),
+          h: [R`全部球數 $=${[r, w, b].filter(Boolean).join("+")}=${T}$。`, R`${col}球有 $${n}$ 顆：$\frac{${n}}{${T}}$。`, R`機率 $=${fr(n, T)}$。`] }; },
+      () => { const ev = pick([["偶數點", [2, 4, 6]], ["奇數點", [1, 3, 5]], ["3 的倍數點", [3, 6]], ["大於 4 的點數", [5, 6]], ["小於 3 的點數", [1, 2]], ["質數點", [2, 3, 5]], ["6 的因數點", [1, 2, 3, 6]]]);
+        return { s: "古典機率", q: R`擲一顆公正骰子一次，出現${ev[0]}的機率為何？`, o: opts(M(fr(ev[1].length, 6)), [M(fr(1, 6)), M(fr(ev[1].length, 6 - ev[1].length)), M(fr(6 - ev[1].length, 6))], k => M(fr(k, 7))),
+          h: [R`全部 $6$ 種情形。`, R`符合的有 $${ev[1].join("、")}$，共 $${ev[1].length}$ 種。`, R`機率 $=${fr(ev[1].length, 6)}$。`] }; },
+      () => { const N = pick([20, 24, 30, 36, 40, 50]), k = pick([3, 4, 5, 6, 7]); const c = Math.floor(N / k);
+        return { s: "古典機率", q: R`從號碼 $1$～$${N}$ 的卡片中隨機抽一張，抽到 $${k}$ 的倍數的機率為何？`, o: opts(M(fr(c, N)), [M(fr(1, k + 1)), M(fr(k, N)), M(fr(c + 1, N))], j => M(fr(c + j + 1, N))),
+          h: [R`$${N}\div${k}$ 的商就是 $${k}$ 的倍數個數。`, R`共 $${c}$ 個。`, R`機率 $=\frac{${c}}{${N}}=${fr(c, N)}$。`] }; },
+      () => { const s = ri(2, 12); let c = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (a + b === s) c++;
+        return { s: "擲硬幣與骰子", q: R`同時擲兩顆公正骰子，點數和為 $${s}$ 的機率為何？`, o: opts(M(fr(c, 36)), [M(fr(1, 11)), M(fr(c, 12)), M(fr(1, 36))], j => M(fr(c + j, 36))),
+          h: [R`兩顆骰子共 $36$ 種情形。`, R`和為 $${s}$ 的組合有 $${c}$ 種。`, R`機率 $=\frac{${c}}{36}=${fr(c, 36)}$。`] }; }
+    ],
+    "16": [
+      () => { const a = ri(2, 8), b = ri(2, 8), c = ri(2, 8), V = a * b * c, S = 2 * (a * b + b * c + a * c), askV = Math.random() < .5;
+        return askV ? { s: "柱體體積", q: R`長、寬、高分別為 $${a}$、$${b}$、$${c}$ 公分的長方體，體積為多少立方公分？`, o: nOpts(V, [S, a + b + c, a * b + b * c + a * c]), h: [R`體積＝長 × 寬 × 高。`, R`$${a}\times${b}\times${c}$。`, R`$=${V}$ 立方公分。`] }
+          : { s: "表面積", q: R`長、寬、高分別為 $${a}$、$${b}$、$${c}$ 公分的長方體，表面積為多少平方公分？`, o: nOpts(S, [S / 2, V, 4 * (a + b + c)]), h: [R`三組相同的面，每組 $2$ 個。`, R`$2\times(${a * b}+${b * c}+${a * c})$。`, R`$=${S}$ 平方公分。`] }; },
+      () => { const r = ri(1, 6), h = ri(2, 10);
+        return { s: "柱體體積", q: R`底面半徑 $${r}$ 公分、高 $${h}$ 公分的圓柱，體積為多少立方公分？`, o: opts(M(`${r * r * h}\\pi`), [M(`${2 * r * h}\\pi`), M(`${r * h}\\pi`), M(`${r * r * h * 2}\\pi`)], k => M(`${r * r * h + k}\\pi`)),
+          h: [R`柱體體積＝底面積 × 高，底面積 $=\pi r^2$。`, R`$\pi\times${r}^2\times${h}$。`, R`$=${r * r * h}\pi$ 立方公分。`] }; },
+      () => { const n = ri(3, 9), what = pick(["面", "頂點", "邊"]), kind = pick(["柱", "錐"]); const nm = ["", "", "", "三", "四", "五", "六", "七", "八", "九"][n];
+        const v = kind === "柱" ? { 面: n + 2, 頂點: 2 * n, 邊: 3 * n }[what] : { 面: n + 1, 頂點: n + 1, 邊: 2 * n }[what];
+        const alt = kind === "柱" ? { 面: n + 1, 頂點: n + 1, 邊: 2 * n }[what] : { 面: n + 2, 頂點: 2 * n, 邊: 3 * n }[what];
+        return { s: "面頂點邊", q: R`${nm}角${kind}共有幾個${what}？`, o: nOpts(v, [alt, n, v + 1].filter(x => x > 0), " 個"),
+          h: [kind === "柱" ? R`$n$ 角柱：上下兩個底面＋$n$ 個側面。` : R`$n$ 角錐：$1$ 個底面＋$n$ 個三角形側面，加一個尖端頂點。`, kind === "柱" ? R`面 $n+2$、頂點 $2n$、邊 $3n$，這裡 $n=${n}$。` : R`面 $n+1$、頂點 $n+1$、邊 $2n$，這裡 $n=${n}$。`, R`共 $${v}$ 個${what}。`] }; }
+    ],
+    "20": [
+      () => { const a = nz(-3, 3), h = nz(-6, 6), k = nz(-9, 9);
+        return { s: "頂點與對稱軸", q: R`二次函數 $y=${a === 1 ? "" : a === -1 ? "-" : a}(x${sgn(-h)})^2${sgn(k)}$ 的頂點坐標為何？`, o: opts(M(`(${h},${k})`), [M(`(${-h},${k})`), M(`(${h},${-k})`), M(`(${k},${h})`)], j => M(`(${h + j},${k})`)),
+          h: [R`$y=a(x-h)^2+k$ 的頂點是 $(h,k)$。注意括號裡的正負號。`, R`$(x${sgn(-h)})=(x-(${h}))$ → $h=${h}$；$k=${k}$。`, R`頂點 $(${h},${k})$。`] }; },
+      () => { const a = nz(-3, 3), h = nz(-6, 6), k = nz(-9, 9), up = a > 0;
+        return { s: "最大最小值", q: R`二次函數 $y=${a === 1 ? "" : a === -1 ? "-" : a}(x${sgn(-h)})^2${sgn(k)}$ 有最大值還是最小值？是多少？`, o: [`${up ? "最小值" : "最大值"} $${k}$`, `${up ? "最大值" : "最小值"} $${k}$`, `${up ? "最小值" : "最大值"} $${h}$`, `${up ? "最小值" : "最大值"} $${-k}$`],
+          h: [R`看 $a=${a}$：${up ? "$a>0$ 開口向上，有最小值" : "$a<0$ 開口向下，有最大值"}。`, R`頂點 $(${h},${k})$。`, R`${up ? "最小值" : "最大值"}是 $${k}$。`] }; },
+      () => { const h = nz(-7, 7), k = nz(-9, 9);
+        return { s: "頂點與對稱軸", q: R`二次函數 $y=(x${sgn(-h)})^2${sgn(k)}$ 的對稱軸為何？`, o: [M(`x=${h}`), M(`x=${-h}`), M(`y=${k}`), M(`x=${k}`)].filter((v, i, a) => a.indexOf(v) === i).concat([M(`x=${h + 1}`)]).slice(0, 4),
+          h: [R`對稱軸 $x=h$。`, R`$(x${sgn(-h)})$ → $h=${h}$。`, R`對稱軸 $x=${h}$。`] }; }
+    ]
+  };
+  function make(code, n) {
+    const ts = GEN[code]; if (!ts) return [];
+    const out = [], seen = new Set();
+    let order = shuffleArray(ts.map((_, i) => i)), tries = 0;
+    while (out.length < n && tries < n * 20) {
+      tries++;
+      const t = order[out.length % ts.length];
+      const g = ts[t]();
+      const key = g && g.q + (g.fig ? JSON.stringify(g.fig) : "");
+      if (!g || seen.has(key) || new Set(g.o).size !== 4) continue;
+      seen.add(key); out.push(g);
+    }
+    return out;
+  }
+  return { make, GEN, has: code => !!GEN[code] };
+})();
+
 // ================== 設定區（部署前請修改） ==================
 // 1) Firebase：沿用原本複習網站的同一組設定。沒填的話網站仍可使用，成績只存在該台裝置的瀏覽器裡。
 const MY_FIREBASE_CONFIG = {
@@ -1438,6 +1765,7 @@ function studentDocRef(id) { return fs.doc(db, "artifacts", appId, "public", "da
 function mergeCloudIntoLocal(c) {
   if (c.scores) for (const k in c.scores) {
     const l = scores[k], r = c.scores[k];
+    if (k[0] === "x") { if (!l || (r.rounds || 0) > (l.rounds || 0)) scores[k] = r; continue; }   // 隨機加練的累積紀錄
     if (!l) scores[k] = r;
     else if ((l.v === 2) !== (r.v === 2)) { const nw = l.v === 2 ? l : r; scores[k] = { ...nw, n: Math.max(l.n || 1, r.n || 1) }; }
     else scores[k] = { ...l, first: l.first ?? r.first, best: Math.max(l.best || 0, r.best || 0), n: Math.max(l.n || 0, r.n || 0) };
@@ -1480,7 +1808,7 @@ async function doSyncDataToCloud() {
       else if (!histBefore) showToast(`☁️ 雲端還沒有「${who}」的紀錄。<br><span class="text-xs">如果你以前練過，請確認座號和姓名跟上次一樣。</span>`, "info", 8000);
     }
     const changed = before !== sig();
-    await fs.setDoc(ref, { studentId: idAtStart, studentSeat: normSeat(studentSeat), studentName: normName(studentName), scores, mistakes, mistakesCount: mistakes.length, slain, mistakeLog, history: studentHistory, lastUpdated: Date.now() });
+    await fs.setDoc(ref, { studentId: idAtStart, studentSeat: normSeat(studentSeat), studentName: normName(studentName), scores, mistakes, mistakesCount: mistakes.length, slain, mistakeLog, history: studentHistory, drafts: window.draftsForCloud ? draftsForCloud() : ((snap.exists() && snap.data().drafts) || {}), lastUpdated: Date.now() });
     if (changed) { renderNav(); if (!isQuizActive) refreshCurrentView(); }
   } catch (e) {
     console.error("雲端同步異常：", e);
@@ -1541,7 +1869,7 @@ function closeMobileMenu() { if (window.innerWidth < 1024) { document.getElement
 const SKILL_OF = {};
 RAW_MODULES.forEach((m, mi) => m.practice.forEach((p, qi) => { SKILL_OF[p.q] = { modIdx: mi, skill: (SKILL_MAP[mi] || [])[qi] || m.title }; }));
 
-function viewBook(v) { if (typeof v === "number") return MODS[v].book; const m = /^book(\d)$/.exec(String(v)); return m ? +m[1] : null; }
+function viewBook(v) { if (typeof v === "number") return MODS[v].book; const g = /^gen(\d+)$/.exec(String(v)); if (g) return MODS[+g[1]].book; const m = /^book(\d)$/.exec(String(v)); return m ? +m[1] : null; }
 
 function renderNav() {
   const nav = document.getElementById("nav-list"), ui = document.getElementById("user-info");
@@ -1708,7 +2036,7 @@ function renderOverview() {
   const weak = computeWeakSkills();
   const weakUnits = MODS.map((m, i) => ({ i, m, s: scores[i] })).filter(u => u.s && u.s.best / u.m.practice.length < 0.7);
   const rec = recommendList();
-  const est = scores.mock ? mockRatio() : (Object.keys(scores).some(k => k !== "mock") ? overallRatio() : null);
+  const est = scores.mock ? mockRatio() : (Object.keys(scores).some(k => k !== "mock" && k[0] !== "x") ? overallRatio() : null);
   const estSrc = scores.mock ? "依「會考比例模擬」最佳成績" : "依各單元最佳成績 × 出現率加權（未挑戰的單元以 0 計）";
   const badgeColor = pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-500" : "bg-green-600";
 
@@ -1845,11 +2173,12 @@ function renderBook(b) {
           <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-black text-stone-400">${m.code}</span><span class="text-lg font-black text-stone-800">${m.title}</span>${lvBadge(r)}</div>
           <div class="text-xs text-stone-400 mt-0.5">${m.chap}・${m.subtitle}</div>
           <div class="flex items-center gap-2 mt-2"><div class="h-2.5 w-28 sm:w-40 bg-stone-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${m.freq / maxF * 100}%;background:${B.hex}"></div></div><span class="text-xs text-stone-500">${freqText(m)}</span></div>
-          <div class="text-xs text-stone-400 mt-1 tabular-nums">共 ${max} 題（依出現率配題）・${s ? `首次 ${s.first}／最佳 ${s.best}` : "尚未挑戰"}</div>
+          <div class="text-xs text-stone-400 mt-1 tabular-nums">共 ${max} 題（依出現率配題）・${s ? `首次 ${s.first}／最佳 ${s.best}` : "尚未挑戰"}${scores["x" + i] ? `・🎲 加練 ${scores["x" + i].rounds} 回` : ""}</div>
         </div>
       </div>
       <div class="flex gap-2 flex-shrink-0">
         <button onclick="openPrintSetup(${i})" class="px-4 py-3 rounded-2xl bg-stone-100 text-stone-700 text-sm font-bold">🖨️</button>
+        <button onclick="switchView('gen${i}')" class="px-4 py-3 rounded-2xl bg-amber-100 text-amber-900 text-sm font-black whitespace-nowrap" title="隨機加練 10 題，數字每次都不同">🎲 加練</button>
         <button onclick="switchView(${i})" class="px-5 py-3 rounded-2xl text-white font-black" style="background:${B.hex}">${s ? "再挑戰" : "開始練習"} →</button>
       </div></div>`;
   }).join("");
@@ -2311,7 +2640,7 @@ async function fetchAllStudentRecords() {
 function mergeRecords(rs) {
   const out = { studentId: rs[0].studentId, studentSeat: normSeat(rs[0].studentSeat), studentName: normName(rs[0].studentName), scores: {}, mistakes: [], slain: {}, mistakeLog: {}, history: [], lastUpdated: 0 };
   rs.forEach(r => {
-    Object.entries(r.scores || {}).forEach(([k, v]) => { const l = out.scores[k]; out.scores[k] = l ? { first: Math.min(l.first, v.first), best: Math.max(l.best, v.best), n: (l.n || 1) + (v.n || 1) } : v; });
+    Object.entries(r.scores || {}).forEach(([k, v]) => { const l = out.scores[k]; if (k[0] === "x") { if (!l || (v.rounds || 0) > (l.rounds || 0)) out.scores[k] = v; return; } out.scores[k] = l ? { first: Math.min(l.first, v.first), best: Math.max(l.best, v.best), n: (l.n || 1) + (v.n || 1) } : v; });
     Object.assign(out.slain, r.slain || {});
     (r.mistakes || []).forEach(m => { if (!out.mistakes.some(x => x.q === m.q)) out.mistakes.push(m); });
     Object.entries(r.mistakeLog || {}).forEach(([q, v]) => { if (!out.mistakeLog[q] || (v.count || 0) > out.mistakeLog[q].count) out.mistakeLog[q] = v; });
@@ -2586,7 +2915,8 @@ function monsterPanel() {
 }
 
 // ---------- 啟動 ----------
-window.addEventListener("beforeunload", e => { if (isQuizActive) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (isQuizActive && !(window.autosaveReady && autosaveReady())) { e.preventDefault(); e.returnValue = ""; } });
+if (window.installSaveProgress) installSaveProgress();   // 作答進度自動儲存（shared/save-progress.js）
 (function boot() {
   const cur = lsGet(LS_PREFIX + "current_student", null);
   if (cur && cur.seat && cur.name) { studentSeat = normSeat(cur.seat) || cur.seat; studentName = normName(cur.name) || cur.name; migrateLocal(cur.seat, cur.name); loadLocal(); renderOverview(); renderNav(); }
