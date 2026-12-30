@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>L1 交換資訊與開啟交談</title>
+<style>
+  * { box-sizing: border-box; }
+  /* 配色沿用 L1 簡報 */
+  :root { --green: #1D6A61; --mid: #2B8A7E; --cream: #F7F4EC; --ink: #1F2D2B; --gold: #F0A35E; --red: #C4523B; --pale: #E1EEEA; --soft: #CFE6E0; --text: #34423F; --line: #E3DDD0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #123f3a; }
+  body { font-family: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
+  .deck { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; overflow: hidden; border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+  .slide { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .35s ease; padding: 96px 128px; display: flex; flex-direction: column; gap: 44px; background: var(--cream); color: var(--ink); }
+  .slide.on { opacity: 1; pointer-events: auto; }
+  .slide.dark { background: var(--green); color: var(--cream); }
+  .slide h1, .slide h2, .slide h3, .slide p, .slide ul, .slide ol { margin: 0; }
+  .slide aside { display: none; }
+  .kick { font-size: 32px; font-weight: 700; color: var(--mid); letter-spacing: 3px; }
+  .dark .kick { color: var(--gold); }
+  h2 { font-size: 72px; font-weight: 900; line-height: 1.15; }
+  .row { display: flex; gap: 36px; }
+  .card { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 44px; background: #fff; color: var(--ink); border: 3px solid var(--green); border-radius: 28px; }
+  .card h3 { font-size: 46px; font-weight: 900; }
+  .card p { font-size: 40px; line-height: 1.45; color: var(--text); }
+  .card .tag { font-family: 'Noto Sans TC', sans-serif; font-size: 40px; font-weight: 900; line-height: 1; }
+  .card.good { border-color: var(--mid); background: var(--pale); }
+  .card.bad { border-color: var(--red); background: #FBEBE6; }
+  .red { color: var(--red); }
+  .big-rule { font-size: 44px; font-weight: 700; }
+  .goto { display: inline-block; padding: 14px 36px; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: 44px; font-weight: 900; }
+
+  /* 規則 */
+  .rules { font-size: 54px; line-height: 1.6; padding-left: 72px; }
+  .rules li { margin: 8px 0; }
+  .rules b { color: var(--red); }
+
+  /* 分角色 */
+  .roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; background: var(--green); padding: 30px; border-radius: 30px; }
+  .role { background: #fff; color: var(--ink); border-radius: 24px; padding: 28px 20px; text-align: center; display: flex; flex-direction: column; gap: 10px; border-top: 14px solid var(--c); }
+  .role .s { font-family: sans-serif; font-size: 84px; line-height: 1.05; }
+  .role b { font-size: 50px; color: var(--c); }
+  .role span { font-size: 34px; color: var(--text); }
+  .people { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .people div { background: #fff; border: 3px solid var(--line); border-radius: 20px; padding: 16px 22px; font-size: 30px; line-height: 1.4; color: var(--text); }
+  .people b { display: block; font-size: 36px; color: var(--mid); }
+
+  /* 錄音室 */
+  .studio { padding: 36px 44px; flex-direction: row; gap: 36px; background: var(--green); color: var(--cream); }
+  .studio .left { width: 1160px; display: flex; flex-direction: column; gap: 18px; }
+  .studio canvas { width: 1160px; height: 652px; border-radius: 22px; background: #fff; display: block; }
+  .status { font-size: 36px; font-weight: 700; color: var(--gold); min-height: 52px; line-height: 52px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctrl { display: flex; gap: 18px; align-items: center; }
+  button.b { border: 0; border-radius: 22px; font: inherit; font-size: 40px; font-weight: 900; padding: 22px 40px; cursor: pointer; background: var(--cream); color: var(--ink); transition: transform .1s ease; }
+  button.b:active { transform: scale(.97); }
+  button.b:disabled { opacity: .35; cursor: default; }
+  button.b.rec { background: var(--red); color: #fff; min-width: 340px; }
+  button.b.go { background: var(--gold); color: var(--ink); }
+  .meter { height: 22px; border-radius: 11px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: #7FE0A6; border-radius: 11px; }
+  .right { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .right .ttl { font-size: 36px; font-weight: 900; color: var(--gold); display: flex; justify-content: space-between; align-items: baseline; }
+  .list { display: flex; flex-direction: column; gap: 7px; flex: 1; }
+  .li { display: grid; grid-template-columns: 44px 104px 1fr 40px; gap: 8px; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: 10px 14px; background: rgba(255,255,255,.1); color: var(--cream); font: inherit; font-size: 26px; cursor: pointer; }
+  .li.on { background: var(--cream); color: var(--ink); font-weight: 700; }
+  .li .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li .ok { color: #7FE0A6; font-weight: 900; font-size: 30px; }
+  .li.on .ok { color: var(--mid); }
+  .tools { display: flex; gap: 10px; align-items: center; font-size: 22px; }
+  .tools select { flex: 1; min-width: 0; font: inherit; padding: 8px; border-radius: 10px; }
+  .count3 { position: absolute; left: 44px; top: 36px; width: 1160px; height: 652px; border-radius: 22px; background: rgba(18,63,58,.72); display: none; align-items: center; justify-content: center; font-family: sans-serif; font-size: 300px; font-weight: 700; color: var(--gold); }
+  .count3.on { display: flex; }
+
+  /* 首映 */
+  .film { padding: 0; background: #000; }
+  .film canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+  .film .panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; background: var(--green); color: var(--cream); text-align: center; }
+  .film .panel.off { display: none; }
+  .film h2 { font-size: 110px; }
+  .film .msg { font-size: 40px; color: var(--soft); }
+  .film .ctrl button.b { font-size: 46px; padding: 28px 56px; }
+  .film .clear { border: 0; background: transparent; color: var(--soft); font: inherit; font-size: 26px; cursor: pointer; text-decoration: underline; }
+
+  /* 底部控制列 */
+  .bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 999px; background: rgba(18, 63, 58, .8); backdrop-filter: blur(10px); color: #F7F4EC; font-size: 15px; z-index: 10; opacity: .35; transition: opacity .25s; }
+  .bar:hover, .bar:focus-within { opacity: 1; }
+  .bar.hide { display: none; }
+  .bar button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .bar button:hover { background: rgba(255,255,255,.15); }
+  .bar .count { min-width: 64px; text-align: center; font-family: sans-serif; font-weight: 600; }
+  .progress { position: fixed; left: 0; top: 0; height: 4px; background: var(--gold); transition: width .35s ease; z-index: 10; }
+  .notes { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); width: min(900px, calc(100vw - 32px)); max-height: 30vh; overflow: auto; padding: 14px 18px; border-radius: 14px; background: rgba(247, 244, 236, .97); color: #1F2D2B; font-size: 17px; line-height: 1.6; box-shadow: 0 10px 30px rgba(0,0,0,.3); display: none; z-index: 10; }
+  .notes.on { display: block; }
+  .notes b { color: #2B8A7E; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<section class="slide dark" style="justify-content:center;gap:40px">
+  <p class="kick">配音課</p>
+  <h1 style="font-size:140px;font-weight:900;line-height:1.1">L1 交換資訊<br>與開啟交談</h1>
+  <p style="font-size:48px;color:var(--soft)">兩段短片，由我們來配音<br>第一節：午休聊天　｜　第二節：福利社排隊</p>
+  <aside>這份配音簡報搭配 L1 上課簡報使用，兩節課各用一段，每段約 15 分鐘：分角色 2 分鐘、錄音約 11 分鐘、首映 1～2 分鐘。第一節從第 3 頁開始，第二節從第 7 頁開始（按數字 7 再按 Enter 可以直接跳過去）。兩段的錄音分開保存，不會互相蓋掉。</aside>
+</section>
+
+<section class="slide">
+  <p class="kick">配音前｜約 1 分鐘</p>
+  <h2>配音員守則</h2>
+  <ol class="rules">
+    <li>看字幕，等倒數 <b>3、2、1</b> 再開口</li>
+    <li>說完按「錄好了」，電腦會自動播一次</li>
+    <li>不滿意就重錄，搞笑的聲音也可以</li>
+    <li>聽到別人的聲音，<b>只給讚，不笑</b></li>
+  </ol>
+  <aside>第一節唸一次就好，第二節可以跳過這頁，或很快再提醒一次第 4 條。不想錄音的學生可以先當場記（負責按按鈕、喊 3、2、1），不勉強。</aside>
+</section>
+
+<section class="slide">
+  <p class="kick">第一節｜午休聊天｜分角色 約 2 分鐘</p>
+  <h2>午休，小哲想跟剛轉來的小安聊天</h2>
+  <div class="roles">
+    <div class="role" style="--c:#5B6470"><p class="s">📖</p><b>旁白</b><span>第 1 句</span></div>
+    <div class="role" style="--c:#2F6FB5"><p class="s">🙂</p><b>小哲</b><span>第 2、4、5、8、10 句</span></div>
+    <div class="role" style="--c:#B8612A"><p class="s">🎧</p><b>小安</b><span>第 3、6、9、11 句</span></div>
+    <div class="role" style="--c:#1F2D2B"><p class="s">🎬</p><b>導演</b><span>第 7、12 句</span></div>
+  </div>
+  <div class="people">
+    <div><b>2 人</b>A 小哲｜B 小安＋旁白＋導演</div>
+    <div><b>3 人</b>A 小哲｜B 小安｜C 旁白＋導演</div>
+    <div><b>4 人</b>一人一個角色</div>
+    <div><b>5 人</b>多一位場記：操作電腦、喊 3、2、1</div>
+  </div>
+  <aside>這段配音取代 L1 第 14 頁的「錯誤劇本」。依今天的人數，從下面那排選一種分法。同一個角色從頭到尾由同一個人配，聽起來才像同一個人。第 5 句的「零用錢多少」是故意演錯的內容，可以先說一聲「這句是故意演錯的」。</aside>
+</section>
+
+<section class="slide studio" data-interactive data-scene="lunch" data-part="studio" id="studio-lunch">
+  <div class="left">
+    <canvas data-k="canvas" width="1280" height="720"></canvas>
+    <div class="status" data-k="status">按紅色按鈕開始；第一次請允許使用麥克風。</div>
+    <div class="meter"><i data-k="meter"></i></div>
+    <div class="ctrl">
+      <button class="b rec" data-k="rec">● 開始錄音</button>
+      <button class="b" data-k="listen" disabled>▶ 聽一次</button>
+      <button class="b go" data-k="next">下一句 ➜</button>
+    </div>
+  </div>
+  <div class="right">
+    <div class="ttl"><span>🎙️ 午休聊天</span><span data-k="done">0 / 12</span></div>
+    <div class="list" data-k="list"></div>
+    <div class="tools"><select data-k="mic" aria-label="選擇麥克風"><option value="">預設麥克風</option></select></div>
+  </div>
+  <div class="count3" data-k="count3">3</div>
+  <aside>約 11 分鐘，每句約 1 分鐘。錄完會自動播放一次，不滿意就再按紅色按鈕重錄。點右邊清單可以跳到任何一句；人少時可以照角色一次錄完，例如小哲先連錄 2、4、5、8、10。錄音存在這台電腦的瀏覽器裡，不會上傳，重新整理也不會消失。</aside>
+</section>
+
+<section class="slide film" data-interactive data-scene="lunch" data-part="film" id="film-lunch">
+  <canvas data-k="canvas" width="1280" height="720"></canvas>
+  <div class="panel" data-k="panel">
+    <h2>🎬 首映會：午休聊天</h2>
+    <p class="msg" data-k="msg">準備好了嗎？一起看！</p>
+    <div class="ctrl">
+      <button class="b go" data-k="play">▶ 開始首映</button>
+      <button class="b" data-k="dl" disabled>⬇ 下載影片</button>
+    </div>
+    <button class="clear" data-k="clear">下課清除這一段的錄音</button>
+  </div>
+  <aside>約 1 分鐘。播放的同時會合成影片，播完才能下載；播放中按 Esc 可以中止。首映時讓這個分頁留在前景，不要切到 L1 簡報。老師先帶頭稱讚每個人的聲音。影片不會自動上傳；之後如果要公開分享，請另外取得學生與家長同意。</aside>
+</section>
+
+<section class="slide">
+  <p class="kick">看完首映｜接回 L1</p>
+  <h2>小安為什麼突然想去裝水？</h2>
+  <div class="row" style="align-items:stretch">
+    <div class="card bad"><p class="tag red">倒帶前</p><p style="font-size:46px;font-weight:900;color:var(--ink)">小哲說了什麼，<br>讓小安想離開？</p></div>
+    <div class="card good"><p class="tag" style="color:var(--mid)">倒帶後</p><p style="font-size:46px;font-weight:900;color:var(--ink)">小哲改了哪裡，<br>兩個人就聊起來了？</p></div>
+  </div>
+  <p class="big-rule">接著回到 L1 簡報　<span class="goto">第 15 頁：剛剛哪裡出問題？</span></p>
+  <aside>先讓學生用自己的話說一兩句，再切回 L1 第 15 頁對答案，接著上第 16 頁換位思考。片中拿掉了「一講就是十分鐘」和「突然問火鍋」兩個錯誤，可以在第 15 頁口頭補充。之後上到 L1 第 27 頁（正確劇本）時，可以切回第 5 頁按「再看一次」，看倒帶後的那一半，對照三條規則。</aside>
+</section>
+
+<section class="slide">
+  <p class="kick">第二節｜福利社排隊｜分角色 約 2 分鐘</p>
+  <h2>下課，小哲排在不熟的同學阿凱後面</h2>
+  <div class="roles">
+    <div class="role" style="--c:#5B6470"><p class="s">📖</p><b>旁白</b><span>第 1、7 句</span></div>
+    <div class="role" style="--c:#2F6FB5"><p class="s">🙂</p><b>小哲</b><span>第 3、4、8、10 句</span></div>
+    <div class="role" style="--c:#2B8A7E"><p class="s">🎒</p><b>阿凱</b><span>第 2、5、9、11 句</span></div>
+    <div class="role" style="--c:#1F2D2B"><p class="s">🎬</p><b>導演</b><span>第 6、12 句</span></div>
+  </div>
+  <div class="people">
+    <div><b>2 人</b>A 小哲｜B 阿凱＋旁白＋導演</div>
+    <div><b>3 人</b>A 小哲｜B 阿凱｜C 旁白＋導演</div>
+    <div><b>4 人</b>一人一個角色</div>
+    <div><b>5 人</b>多一位場記：操作電腦、喊 3、2、1</div>
+  </div>
+  <aside>這段配音取代 L1 第 34 頁的「錯誤劇本」。可以讓上一節配小哲的同學換配阿凱，每個人都換個角色試試。第 2 句是阿凱心裡的小聲話，提醒他用氣音說。</aside>
+</section>
+
+<section class="slide studio" data-interactive data-scene="shop" data-part="studio" id="studio-shop">
+  <div class="left">
+    <canvas data-k="canvas" width="1280" height="720"></canvas>
+    <div class="status" data-k="status">按紅色按鈕開始；第一次請允許使用麥克風。</div>
+    <div class="meter"><i data-k="meter"></i></div>
+    <div class="ctrl">
+      <button class="b rec" data-k="rec">● 開始錄音</button>
+      <button class="b" data-k="listen" disabled>▶ 聽一次</button>
+      <button class="b go" data-k="next">下一句 ➜</button>
+    </div>
+  </div>
+  <div class="right">
+    <div class="ttl"><span>🎙️ 福利社排隊</span><span data-k="done">0 / 12</span></div>
+    <div class="list" data-k="list"></div>
+    <div class="tools"><select data-k="mic" aria-label="選擇麥克風"><option value="">預設麥克風</option></select></div>
+  </div>
+  <div class="count3" data-k="count3">3</div>
+  <aside>約 11 分鐘，每句約 1 分鐘。錄完會自動播放一次，不滿意就重錄。第 1、2 句錄的時候，可以看畫面上小哲一直盯著阿凱的樣子，第 7 句注意阿凱書包上的吊飾會發光。錄音存在這台電腦的瀏覽器裡，不會上傳。</aside>
+</section>
+
+<section class="slide film" data-interactive data-scene="shop" data-part="film" id="film-shop">
+  <canvas data-k="canvas" width="1280" height="720"></canvas>
+  <div class="panel" data-k="panel">
+    <h2>🎬 首映會：福利社排隊</h2>
+    <p class="msg" data-k="msg">準備好了嗎？一起看！</p>
+    <div class="ctrl">
+      <button class="b go" data-k="play">▶ 開始首映</button>
+      <button class="b" data-k="dl" disabled>⬇ 下載影片</button>
+    </div>
+    <button class="clear" data-k="clear">下課清除這一段的錄音</button>
+  </div>
+  <aside>約 1 分鐘。播完才能下載；播放中按 Esc 可以中止。首映時讓這個分頁留在前景。老師先帶頭稱讚每個人的聲音。影片如果要公開分享，請另外取得學生與家長同意。</aside>
+</section>
+
+<section class="slide">
+  <p class="kick">看完首映｜接回 L1</p>
+  <h2>阿凱為什麼一直想走？</h2>
+  <div class="row" style="align-items:stretch">
+    <div class="card bad"><p class="tag red">倒帶前</p><p style="font-size:46px;font-weight:900;color:var(--ink)">小哲哪些動作和話，<br>讓阿凱嚇到？</p></div>
+    <div class="card good"><p class="tag" style="color:var(--mid)">倒帶後</p><p style="font-size:46px;font-weight:900;color:var(--ink)">小哲用了什麼東西開口？<br>什麼時候才說名字？</p></div>
+  </div>
+  <p class="big-rule">接著回到 L1 簡報　<span class="goto">第 35 頁：剛剛哪裡出問題？</span></p>
+  <aside>先讓學生說一兩句，再切回 L1 第 35 頁對答案，接著上第 36 頁換位思考。上到 L1 第 49 頁（正確劇本）時，可以切回第 9 頁按「再看一次」，看倒帶後的那一半，對照六個步驟。</aside>
+</section>
+
+<section class="slide dark" style="justify-content:center">
+  <p class="kick">下課前</p>
+  <h2 style="font-size:110px">謝謝各位配音員 👏</h2>
+  <p style="font-size:48px;color:var(--soft)">問了問題，也要回答自己的問題<br>搭話靠步驟，不靠勇氣</p>
+  <aside>想保存影片的話，先在首映頁按「下載影片」。下課前回到第 5 頁和第 9 頁，按「下課清除這一段的錄音」，要按兩次才會刪除。</aside>
+</section>
+
+</div>
+
+<div class="notes" id="notes"></div>
+<div class="bar" id="bar">
+  <button id="prev" title="上一頁">◀</button>
+  <span class="count" id="count"></span>
+  <button id="next" title="下一頁">▶</button>
+  <button id="noteBtn" title="講稿 (N)">講稿</button>
+  <button id="fsBtn" title="全螢幕 (F)">全螢幕</button>
+</div>
+
+<script>
+(() => {
+  const FONT = "'Microsoft JhengHei','PingFang TC','Noto Sans TC',sans-serif";
+  const $ = id => document.getElementById(id);
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+
+  /* =====================================================================
+     劇本：兩段各自一組 STORY、ROLE、LINES、ORDER、BEATS。
+     STORY.id 每一段、每一課都要不同，錄音依它分開保存。
+     ORDER 裡的 'rewind' 是倒帶特效；{ card: 'bell' } 是不用配音的字卡畫面。
+     ===================================================================== */
+  const SCENES = {};
+
+  SCENES.lunch = {
+    STORY: {
+      id: 'L1-lunch-chat',
+      title: '午休聊天',
+      credit: 'L1 第一節・配音作品',
+      endLine: '問了問題，也要回答自己的問題',
+      endSub: '問也答　＋　往下問一層　＋　說一段就停',
+      endCredit: '配音：全班一起完成',
+      file: 'L1午休聊天_全班配音',
+    },
+    ROLE: {
+      '旁白': { color: '#5B6470', icon: '📖' },
+      '小哲': { color: '#2F6FB5', icon: '🙂' },
+      '小安': { color: '#B8612A', icon: '🎧' },
+      '導演': { color: '#1F2D2B', icon: '🎬' },
+    },
+    LINES: [
+      { id: 1, role: '旁白', text: '午休，小哲想跟剛轉來的小安聊天。', beat: 'intro' },
+      { id: 2, role: '小哲', text: '你喜歡聽什麼歌？', beat: 'ask' },
+      { id: 3, role: '小安', text: '嗯……樂團的歌吧。', beat: 'answer' },
+      { id: 4, role: '小哲', text: '哪一團？去過演唱會嗎？有買周邊嗎？', beat: 'grill' },
+      { id: 5, role: '小哲', text: '那你爸媽做什麼工作？零用錢多少？', beat: 'private' },
+      { id: 6, role: '小安', text: '這個不太方便說耶……我先去裝水喔。', beat: 'leave' },
+      { id: 7, role: '導演', text: '卡！一直問，又問太私人，倒帶！', beat: 'cut' },
+      { id: 8, role: '小哲', text: '我也是！我最近常聽樂團的現場版，你都聽哪一團？', beat: 'share' },
+      { id: 9, role: '小安', text: '一個小樂團，下個月剛好有演出！', beat: 'excited' },
+      { id: 10, role: '小哲', text: '真的嗎？在哪裡演？你會去看嗎？', beat: 'follow' },
+      { id: 11, role: '小安', text: '會啊！那我傳幾首他們的歌給你！', beat: 'music' },
+      { id: 12, role: '導演', text: '卡！這次過關！', beat: 'pass' },
+    ],
+    // 倒帶後第 2、3 句自動重播
+    ORDER: [1, 2, 3, 4, 5, 6, 7, 'rewind', 2, 3, 8, 9, 10, 11, 12],
+    // zhe／an 是小哲／小安的位置；xxxFrom 讓人物從那裡移動過來；spd 越小移動越慢
+    BEATS: {
+      intro:   { zhe: 380, zheFrom: -160, an: 860, zheM: 'calm', anM: 'calm' },
+      ask:     { zhe: 400, an: 860, zheM: 'smile', anM: 'calm' },
+      answer:  { zhe: 400, an: 860, zheM: 'smile', anM: 'smile' },
+      grill:   { zhe: 600, zheFrom: 400, an: 895, anFrom: 860, zheM: 'smile', anM: 'frown' },
+      private: { zhe: 630, zheFrom: 600, an: 925, anFrom: 895, zheM: 'smile', anM: 'shock', shake: 1, anSweat: 1 },
+      leave:   { zhe: 630, an: 1460, anFrom: 925, spd: 1.2, zheM: 'look', anM: 'frown', bottle: 1 },
+      cut:     { zhe: 630, an: 1460, zheM: 'sad', anM: 'calm', gray: 1, clap: '卡！' },
+      share:   { zhe: 400, an: 860, zheM: 'happy', anM: 'smile' },
+      excited: { zhe: 400, an: 860, zheM: 'smile', anM: 'happy' },
+      follow:  { zhe: 420, an: 860, zheM: 'happy', anM: 'happy' },
+      music:   { zhe: 420, an: 860, zheM: 'happy', anM: 'happy', notes: 1 },
+      pass:    { zhe: 420, an: 860, zheM: 'happy', anM: 'happy', notes: 1, clap: '過關！', confetti: 1 },
+    },
+    REWIND: { beat: 'answer', from: { an: 1460, zhe: 630 } },
+    CARDS: {},
+    bg: classroom,
+    cast(c, B, x, t, sp, lv) {
+      const R = this.ROLE;
+      person(c, x.an, { body: R['小安'].color, hair: '#3A2A22', style: 'tail', mood: B.anM, talking: sp === '小安', level: lv, t, prop: B.bottle ? 'bottle' : null, sweat: B.anSweat });
+      person(c, x.zhe, { body: R['小哲'].color, hair: '#4A3423', style: 'short', mood: B.zheM, talking: sp === '小哲', level: lv, t });
+      desk(c, 860);
+    },
+  };
+
+  SCENES.shop = {
+    STORY: {
+      id: 'L1-shop-queue',
+      title: '福利社排隊',
+      credit: 'L1 第二節・配音作品',
+      endLine: '搭話靠步驟，不靠勇氣',
+      endSub: '看一眼　＋　用眼前的東西開口　＋　最後才自我介紹',
+      endCredit: '配音：全班一起完成',
+      file: 'L1福利社排隊_全班配音',
+    },
+    ROLE: {
+      '旁白': { color: '#5B6470', icon: '📖' },
+      '小哲': { color: '#2F6FB5', icon: '🙂' },
+      '阿凱': { color: '#2B8A7E', icon: '🎒' },
+      '導演': { color: '#1F2D2B', icon: '🎬' },
+    },
+    LINES: [
+      { id: 1, role: '旁白', text: '下課，小哲在福利社排隊，前面是不熟的同學阿凱。', beat: 'intro' },
+      { id: 2, role: '阿凱', text: '（小聲）他幹嘛一直看我？', beat: 'stare' },
+      { id: 3, role: '小哲', text: '嗨！我叫小哲！我們可以當朋友嗎？', beat: 'rush' },
+      { id: 4, role: '小哲', text: '你數學作業寫完了嗎？我寫到十二點都還沒寫完！', beat: 'homework' },
+      { id: 5, role: '阿凱', text: '嗯……輪到我了，掰。', beat: 'leave' },
+      { id: 6, role: '導演', text: '卡！一直盯著看，又太快自我介紹，倒帶！', beat: 'cut' },
+      { id: 7, role: '旁白', text: '小哲看一眼就移開，發現阿凱書包上的遊戲吊飾。', beat: 'glance' },
+      { id: 8, role: '小哲', text: '欸，你也有在玩這款嗎？你玩到哪裡了？', beat: 'open' },
+      { id: 9, role: '阿凱', text: '第五關！那關超難，你也有玩喔？', beat: 'reply' },
+      { id: 10, role: '小哲', text: '對了，剛剛聊太開心忘了說，我叫小哲。下次再聊！', beat: 'bye' },
+      { id: 11, role: '阿凱', text: '我是阿凱！下次教你過第五關！', beat: 'kaiHi' },
+      { id: 12, role: '導演', text: '卡！這次過關！', beat: 'pass' },
+    ],
+    ORDER: [1, 2, 3, 4, 5, 6, 'rewind', 7, 8, 9, { card: 'bell' }, 10, 11, 12],
+    BEATS: {
+      intro:    { zhe: 460, zheFrom: -160, kai: 760, zheM: 'calm', kaiM: 'calm' },
+      stare:    { zhe: 470, kai: 760, zheM: 'stare', kaiM: 'frown', kaiSweat: 1, stareLine: 1 },
+      rush:     { zhe: 570, zheFrom: 470, kai: 785, kaiFrom: 760, zheM: 'happy', kaiM: 'shock', shake: 1 },
+      homework: { zhe: 580, kai: 790, zheM: 'smile', kaiM: 'away' },
+      leave:    { zhe: 580, kai: 1460, kaiFrom: 790, spd: 1.2, zheM: 'look', kaiM: 'away' },
+      cut:      { zhe: 580, kai: 1460, zheM: 'sad', kaiM: 'calm', gray: 1, clap: '卡！' },
+      glance:   { zhe: 460, kai: 760, zheM: 'look', kaiM: 'calm', glow: 1 },
+      open:     { zhe: 470, kai: 760, zheM: 'smile', kaiM: 'calm', glow: 1 },
+      reply:    { zhe: 470, kai: 740, kaiFrom: 760, zheM: 'happy', kaiM: 'happy' },
+      chat:     { zhe: 480, kai: 740, zheM: 'happy', kaiM: 'happy', banner: '叮咚～聊了一會兒，上課鐘響了' },
+      bye:      { zhe: 480, kai: 740, zheM: 'smile', kaiM: 'happy' },
+      kaiHi:    { zhe: 480, kai: 740, zheM: 'happy', kaiM: 'happy' },
+      pass:     { zhe: 480, kai: 740, zheM: 'happy', kaiM: 'happy', clap: '過關！', confetti: 1 },
+    },
+    REWIND: { beat: 'intro', from: { kai: 1460, zhe: 580 } },
+    CARDS: { bell: { beat: 'chat', dur: 2.6 } },
+    bg: shop,
+    cast(c, B, x, t, sp, lv) {
+      const R = this.ROLE;
+      person(c, x.kai, { body: R['阿凱'].color, hair: '#2E2420', style: 'spike', mood: B.kaiM, talking: sp === '阿凱', level: lv, t, bag: 1, glow: B.glow, sweat: B.kaiSweat });
+      person(c, x.zhe, { body: R['小哲'].color, hair: '#4A3423', style: 'short', mood: B.zheM, talking: sp === '小哲', level: lv, t, prop: 'drink' });
+      if (B.stareLine) {
+        c.save(); c.strokeStyle = 'rgba(196,82,59,.75)'; c.lineWidth = 5; c.setLineDash([16, 12]); c.lineDashOffset = -t * 60;
+        [-10, 10].forEach(dy => { c.beginPath(); c.moveTo(x.zhe + 50, 400 + dy); c.lineTo(x.kai - 70, 400 + dy); c.stroke(); });
+        c.restore();
+      }
+    },
+  };
+
+  /* ===== 背景 ===== */
+  function classroom(c) {
+    const g = c.createLinearGradient(0, 0, 0, 470);
+    g.addColorStop(0, '#F1E7D6'); g.addColorStop(1, '#FBF6EC');
+    c.fillStyle = g; c.fillRect(0, 0, 1280, 720);
+    // 黑板
+    c.fillStyle = '#8D6E4F'; rr(c, 290, 60, 580, 250, 12); c.fill();
+    c.fillStyle = '#2F5D50'; rr(c, 304, 74, 552, 222, 6); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `700 48px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('午休時間', 580, 170);
+    c.font = `400 26px ${FONT}`; c.textAlign = 'right'; c.fillText('值日生：12 號', 836, 268);
+    // 時鐘
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(160, 140, 52, 0, 7); c.fill();
+    c.strokeStyle = '#1F2D2B'; c.lineWidth = 6; c.stroke();
+    c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(160, 140); c.lineTo(160, 104); c.moveTo(160, 140); c.lineTo(186, 150); c.stroke();
+    // 窗戶
+    c.fillStyle = '#A9D4E8'; rr(c, 960, 80, 250, 250, 8); c.fill();
+    c.strokeStyle = '#EFE4D0'; c.lineWidth = 10; c.strokeRect(960, 80, 250, 250);
+    c.beginPath(); c.moveTo(1085, 80); c.lineTo(1085, 330); c.moveTo(960, 205); c.lineTo(1210, 205); c.stroke();
+    // 後排桌子
+    c.fillStyle = '#C79A6B'; c.fillRect(60, 400, 170, 16); c.fillRect(1070, 400, 170, 16);
+    c.fillStyle = '#9C7650'; c.fillRect(74, 416, 10, 54); c.fillRect(206, 416, 10, 54); c.fillRect(1084, 416, 10, 54); c.fillRect(1216, 416, 10, 54);
+    // 地板
+    c.fillStyle = '#D9C3A0'; c.fillRect(0, 470, 1280, 250);
+    c.strokeStyle = 'rgba(0,0,0,.06)'; c.lineWidth = 3;
+    for (let y = 510; y < 720; y += 50) { c.beginPath(); c.moveTo(0, y); c.lineTo(1280, y); c.stroke(); }
+  }
+  function desk(c, x) {
+    c.fillStyle = '#C79A6B'; rr(c, x - 95, 540, 190, 22, 6); c.fill();
+    c.fillStyle = '#9C7650'; c.fillRect(x - 80, 562, 14, 66); c.fillRect(x + 66, 562, 14, 66);
+  }
+  function shop(c) {
+    const g = c.createLinearGradient(0, 0, 0, 470);
+    g.addColorStop(0, '#FFE6C7'); g.addColorStop(1, '#FFF4E3');
+    c.fillStyle = g; c.fillRect(0, 0, 1280, 720);
+    // 招牌
+    c.fillStyle = '#C4523B'; rr(c, 470, 34, 340, 92, 18); c.fill();
+    c.fillStyle = '#fff'; c.font = `900 58px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('福利社', 640, 82);
+    // 貨架
+    c.fillStyle = '#B98A5E'; c.fillRect(40, 150, 300, 320);
+    const items = ['#E8894A', '#2F8A4E', '#2F6FB5', '#F2C14E', '#C4523B', '#8B4FB0'];
+    for (let r = 0; r < 3; r++) {
+      c.fillStyle = '#8D6E4F'; c.fillRect(40, 240 + r * 100, 300, 12);
+      for (let k = 0; k < 6; k++) { c.fillStyle = items[(k + r * 2) % 6]; rr(c, 56 + k * 46, 172 + r * 100, 36, 66, 6); c.fill(); }
+    }
+    // 櫃台
+    c.fillStyle = '#B07A4F'; c.fillRect(1000, 380, 280, 190);
+    c.fillStyle = '#C99263'; c.fillRect(990, 366, 290, 22);
+    c.fillStyle = '#4A5560'; rr(c, 1080, 300, 120, 66, 10); c.fill();
+    c.fillStyle = '#8FD3F4'; rr(c, 1094, 312, 92, 30, 4); c.fill();
+    // 地板
+    c.fillStyle = '#E6DCCB'; c.fillRect(0, 470, 1280, 250);
+    c.strokeStyle = 'rgba(0,0,0,.07)'; c.lineWidth = 3;
+    for (let y = 520; y < 720; y += 60) { c.beginPath(); c.moveTo(0, y); c.lineTo(1280, y); c.stroke(); }
+    for (let x = 0; x < 1280; x += 120) { c.beginPath(); c.moveTo(x, 470); c.lineTo(x, 720); c.stroke(); }
+  }
+
+  /* ===== 人物 ===== */
+  function person(c, x, opt) {
+    const { body, hair, style, mood, talking, level, t, prop, sweat, bag, glow } = opt;
+    const lift = talking ? Math.abs(Math.sin(t * 7)) * 8 : Math.sin(t * 2 + x * .01) * 2;
+    const y = 495 - lift;
+    c.save(); c.translate(x, y);
+    c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(0, 112 + lift, 78, 15, 0, 0, 7); c.fill();
+    c.fillStyle = '#3C4656'; rr(c, -44, 60, 34, 54, 10); c.fill(); rr(c, 10, 60, 34, 54, 10); c.fill();
+    c.fillStyle = body; rr(c, -62, -42, 124, 118, 34); c.fill();
+    // 書包與吊飾
+    if (bag) {
+      c.strokeStyle = '#1F2D2B'; c.lineWidth = 9; c.beginPath(); c.moveTo(-46, -36); c.lineTo(52, 30); c.stroke();
+      c.fillStyle = '#3D4A47'; rr(c, 34, 14, 56, 60, 12); c.fill();
+      c.strokeStyle = '#9AA3B5'; c.lineWidth = 3; c.beginPath(); c.moveTo(82, 70); c.lineTo(82, 92); c.stroke();
+      if (glow) {
+        const r = 38 + Math.sin(t * 6) * 7;
+        c.fillStyle = 'rgba(255,214,94,.55)'; c.beginPath(); c.arc(82, 104, r, 0, 7); c.fill();
+      }
+      star(c, 82, 106, 20, '#E8894A');
+    }
+    // 頭
+    c.fillStyle = '#FFD8B8'; c.beginPath(); c.arc(0, -96, 72, 0, 7); c.fill();
+    c.fillStyle = hair;
+    c.beginPath(); c.arc(0, -108, 74, Math.PI, 0); c.quadraticCurveTo(38, -136, 0, -128); c.quadraticCurveTo(-42, -132, -74, -108); c.fill();
+    if (style === 'tail') { c.beginPath(); c.ellipse(82, -90, 22, 54, .2, 0, 7); c.fill(); }
+    if (style === 'spike') { for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 26 - 16, -160); c.lineTo(i * 26, -196); c.lineTo(i * 26 + 16, -160); c.fill(); } }
+    // 眼睛
+    c.strokeStyle = '#2C2C2C'; c.fillStyle = '#2C2C2C'; c.lineCap = 'round'; c.lineWidth = 6;
+    const eyeY = mood === 'look' ? -84 : -94;
+    if (mood === 'happy') {
+      [-26, 26].forEach(ex => { c.beginPath(); c.arc(ex, eyeY + 4, 12, Math.PI, 0); c.stroke(); });
+    } else if (mood === 'stare') {
+      [-26, 26].forEach(ex => {
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(ex, eyeY, 17, 0, 7); c.fill();
+        c.lineWidth = 4; c.stroke();
+        c.fillStyle = '#2C2C2C'; c.beginPath(); c.arc(ex + 7, eyeY, 7, 0, 7); c.fill();
+      });
+    } else {
+      const er = mood === 'shock' ? 11 : 8, dx = mood === 'away' ? 12 : 0, dy = mood === 'away' ? -4 : 0;
+      [-26, 26].forEach(ex => { c.beginPath(); c.arc(ex + dx, eyeY + dy, er, 0, 7); c.fill(); });
+    }
+    c.lineWidth = 6;
+    if (mood === 'angry' || mood === 'frown') {
+      c.beginPath(); c.moveTo(-42, eyeY - 26); c.lineTo(-14, eyeY - 14); c.moveTo(42, eyeY - 26); c.lineTo(14, eyeY - 14); c.stroke();
+    } else if (mood === 'sad') {
+      c.beginPath(); c.moveTo(-42, eyeY - 14); c.lineTo(-14, eyeY - 26); c.moveTo(42, eyeY - 14); c.lineTo(14, eyeY - 26); c.stroke();
+    } else if (mood === 'stare') {
+      c.beginPath(); c.moveTo(-42, eyeY - 30); c.lineTo(-12, eyeY - 30); c.moveTo(42, eyeY - 30); c.lineTo(12, eyeY - 30); c.stroke();
+    }
+    // 嘴
+    const open = talking ? Math.max(4, Math.min(26, (level || 0) * 150)) : 0;
+    const my = -60;
+    if (open > 2) {
+      c.fillStyle = '#A33B3B'; c.beginPath(); c.ellipse(0, my + 2, 16, open, 0, 0, 7); c.fill();
+    } else if (mood === 'happy' || mood === 'smile') {
+      c.beginPath(); c.arc(0, my - 8, 20, .25, Math.PI - .25); c.stroke();
+    } else if (mood === 'sad' || mood === 'angry' || mood === 'frown') {
+      c.beginPath(); c.arc(0, my + 14, 18, Math.PI + .4, -.4); c.stroke();
+    } else if (mood === 'shock') {
+      c.beginPath(); c.arc(0, my, 10, 0, 7); c.stroke();
+    } else {
+      c.beginPath(); c.moveTo(-14, my); c.lineTo(14, my); c.stroke();
+    }
+    // 汗滴
+    if (sweat) {
+      c.fillStyle = '#7CC3EA'; c.beginPath(); c.moveTo(70, -150); c.quadraticCurveTo(88, -118, 70, -112); c.quadraticCurveTo(52, -118, 70, -150); c.fill();
+    }
+    // 道具
+    if (prop === 'bottle') {
+      c.fillStyle = '#5BB5E0'; rr(c, 56, -16, 30, 76, 10); c.fill();
+      c.fillStyle = '#1F2D2B'; rr(c, 60, -30, 22, 16, 4); c.fill();
+    } else if (prop === 'drink') {
+      c.fillStyle = '#F2C14E'; rr(c, -24, -4, 48, 60, 6); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-16, 10, 32, 18);
+      c.strokeStyle = '#E8894A'; c.lineWidth = 5; c.beginPath(); c.moveTo(10, -4); c.lineTo(18, -30); c.stroke();
+    }
+    c.restore();
+  }
+  function star(c, x, y, r, color) {
+    c.fillStyle = color; c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); }
+    c.closePath(); c.fill();
+  }
+
+  /* ===== 畫面效果 ===== */
+  function subtitle(c, line, ROLE) {
+    if (!line) return;
+    const r = ROLE[line.role];
+    c.font = `900 40px ${FONT}`;
+    const tw = c.measureText(line.text).width;
+    const chipW = 118, total = Math.min(1220, tw + chipW + 40), x = (1280 - total) / 2, y = 636;
+    c.fillStyle = 'rgba(16,24,22,.86)'; rr(c, x, y, total, 68, 18); c.fill();
+    const dark = r.color === '#1F2D2B';
+    c.fillStyle = dark ? '#F0A35E' : r.color; rr(c, x + 8, y + 8, chipW - 14, 52, 12); c.fill();
+    c.fillStyle = dark ? '#1F2D2B' : '#fff'; c.font = `900 30px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(line.role, x + 8 + (chipW - 14) / 2, y + 35);
+    c.fillStyle = '#fff'; c.font = `900 40px ${FONT}`; c.textAlign = 'left';
+    c.fillText(line.text, x + chipW + 8, y + 36, total - chipW - 24);
+  }
+  function clapper(c, label, p) {
+    const s = Math.min(1, p * 5);
+    c.save(); c.translate(640, 250); c.scale(.6 + s * .4, .6 + s * .4); c.rotate(-.04);
+    c.fillStyle = '#1F2D2B'; rr(c, -220, -80, 440, 210, 16); c.fill();
+    c.save(); c.translate(-220, -84); c.rotate(-.12 * (1 - Math.min(1, p * 6)));
+    c.fillStyle = '#fff'; c.fillRect(0, -44, 440, 44);
+    c.fillStyle = '#1F2D2B'; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(i * 80 + 8, -44); c.lineTo(i * 80 + 50, -44); c.lineTo(i * 80 + 22, 0); c.lineTo(i * 80 - 20, 0); c.fill(); }
+    c.restore();
+    c.fillStyle = '#FFD45E'; c.font = `900 110px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(label, 0, 26);
+    c.restore();
+  }
+  function confetti(c, t) {
+    const colors = ['#F0A35E', '#C4523B', '#2B8A7E', '#2F6FB5', '#8B4FB0'];
+    for (let i = 0; i < 70; i++) {
+      const sx = (i * 197) % 1280, sp = 130 + (i * 37) % 170;
+      const y = ((t * sp + i * 47) % 780) - 40, x = sx + Math.sin(t * 2 + i) * 26;
+      c.fillStyle = colors[i % 5]; c.save(); c.translate(x, y); c.rotate(t * 3 + i); c.fillRect(-7, -5, 14, 10); c.restore();
+    }
+  }
+  function musicNotes(c, t) {
+    c.font = `900 56px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let i = 0; i < 6; i++) {
+      const k = (t * .5 + i / 6) % 1, x = 560 + i * 60 + Math.sin(t * 2 + i) * 20, y = 330 - k * 260;
+      c.globalAlpha = 1 - k; c.fillStyle = ['#2B8A7E', '#F0A35E', '#2F6FB5'][i % 3];
+      c.fillText(i % 2 ? '♫' : '♪', x, y);
+    }
+    c.globalAlpha = 1;
+  }
+  function banner(c, text) {
+    c.font = `900 46px ${FONT}`;
+    const w = c.measureText(text).width + 80;
+    c.fillStyle = 'rgba(16,24,22,.86)'; rr(c, 640 - w / 2, 150, w, 92, 22); c.fill();
+    c.fillStyle = '#FFD45E'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 640, 197);
+  }
+
+  // 依 BEATS 算出這一刻每個人物的位置
+  function positions(B, p) {
+    const x = {};
+    Object.keys(B).forEach(k => {
+      if (typeof B[k] !== 'number' || k.endsWith('From') || k === 'spd') return;
+      const from = B[k + 'From'];
+      if (from === undefined) { x[k] = B[k]; return; }
+      const e = Math.min(1, p * (B.spd || 3));
+      x[k] = from + (B[k] - from) * (1 - (1 - e) * (1 - e));
+    });
+    return x;
+  }
+
+  function drawScene(S, c, beatName, p, t, speaker, level, line) {
+    const B = S.BEATS[beatName] || Object.values(S.BEATS)[0];
+    c.save();
+    if (B.shake && p < .35) c.translate(Math.sin(t * 60) * 9, Math.cos(t * 50) * 5);
+    if (B.gray) c.filter = 'grayscale(1) brightness(.9)';
+    S.bg(c);
+    S.cast(c, B, positions(B, p), t, speaker, level);
+    c.filter = 'none';
+    if (B.notes) musicNotes(c, t);
+    if (B.banner) banner(c, B.banner);
+    if (B.clap) clapper(c, B.clap, p);
+    if (B.confetti) confetti(c, t);
+    subtitle(c, line, S.ROLE);
+    c.restore();
+  }
+  function drawRewind(S, c, p, t) {
+    const B = Object.assign({}, S.BEATS[S.REWIND.beat], { spd: 1, shake: 0, clap: 0, confetti: 0, notes: 0, banner: 0 });
+    Object.entries(S.REWIND.from).forEach(([k, v]) => { B[k + 'From'] = v; });
+    c.save(); c.filter = 'grayscale(1) brightness(.75)';
+    S.bg(c);
+    S.cast(c, B, positions(B, p), -t * 4, null, 0);
+    c.filter = 'none';
+    c.fillStyle = 'rgba(255,255,255,.28)';
+    for (let i = 0; i < 4; i++) c.fillRect(0, ((t * 900 + i * 190) % 760) - 20, 1280, 8);
+    c.fillStyle = '#fff'; c.font = `900 110px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('◀◀ 倒帶中', 640, 280);
+    c.restore();
+  }
+  function drawTitle(S, c, p) {
+    c.fillStyle = '#1D6A61'; c.fillRect(0, 0, 1280, 720);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#F0A35E'; c.font = `700 40px ${FONT}`; c.fillText(S.STORY.credit, 640, 250);
+    c.save(); c.translate(640, 360); const s = Math.min(1, p * 4); c.scale(.8 + .2 * s, .8 + .2 * s);
+    c.fillStyle = '#F7F4EC'; c.font = `900 104px ${FONT}`; c.fillText(S.STORY.title, 0, 0); c.restore();
+  }
+  function drawEnd(S, c, p) {
+    c.fillStyle = '#F0A35E'; c.fillRect(0, 0, 1280, 720);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#1F2D2B'; c.font = `900 76px ${FONT}`; c.fillText(S.STORY.endLine, 640, 250, 1180);
+    c.font = `700 42px ${FONT}`; c.fillText(S.STORY.endSub, 640, 370, 1180);
+    if (p > .35) { c.fillStyle = '#1D6A61'; c.font = `900 40px ${FONT}`; c.fillText(S.STORY.endCredit, 640, 500); }
+  }
+
+  /* ===== 共用：聲音與麥克風 ===== */
+  let actx = null;
+  const audio = () => (actx = actx || new (window.AudioContext || window.webkitAudioContext)());
+  const tmp = new Float32Array(1024);
+  function rms(an) { an.getFloatTimeDomainData(tmp); let s = 0; for (let i = 0; i < tmp.length; i++) s += tmp[i] * tmp[i]; return Math.sqrt(s / tmp.length); }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  let mic = null, micAn = null, micMeter = null;
+  async function openMic(sel) {
+    if (mic) return mic;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nosupport');
+    const dev = sel.value;
+    mic = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: dev ? { exact: dev } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const c = audio(); await c.resume();
+    micAn = c.createAnalyser(); micAn.fftSize = 2048;
+    c.createMediaStreamSource(mic).connect(micAn);
+    fillMics(sel);
+    return mic;
+  }
+  function closeMic() { if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; micAn = null; if (micMeter) micMeter.style.width = '0'; }
+  async function fillMics(sel) {
+    try {
+      const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+      const was = sel.value;
+      sel.innerHTML = '<option value="">預設麥克風</option>' + ds.filter(d => d.deviceId && d.deviceId !== 'default').map(d => `<option value="${d.deviceId}">${d.label || '麥克風'}</option>`).join('');
+      sel.value = was;
+    } catch (e) {}
+  }
+  function micError(e) {
+    const n = e && e.name;
+    if (n === 'NotAllowedError') return '麥克風被封鎖：請按網址列左邊的圖示，允許麥克風後重新整理。';
+    if (n === 'NotFoundError') return '找不到麥克風：請檢查有沒有接好，或在右下角換一支。';
+    if (n === 'NotReadableError') return '麥克風被別的程式佔用：請關掉視訊或錄音程式再試。';
+    if (e && e.message === 'nosupport') return '這個瀏覽器不能錄音：請改用 Chrome 或 Edge 從網址開啟。';
+    return '麥克風打不開，請換 Chrome 或 Edge 再試一次。';
+  }
+
+  let navLock = false;
+  function setNavLock(v) { navLock = v; }
+  let activeFilm = null;
+
+  /* ===== 每一段：錄音室＋首映 ===== */
+  function makeScene(key) {
+    const S = SCENES[key];
+    const studio = $('studio-' + key), film = $('film-' + key);
+    const q = (sec, k) => sec.querySelector(`[data-k="${k}"]`);
+    const el = {
+      canvas: q(studio, 'canvas'), status: q(studio, 'status'), meter: q(studio, 'meter'), rec: q(studio, 'rec'), listen: q(studio, 'listen'),
+      next: q(studio, 'next'), done: q(studio, 'done'), list: q(studio, 'list'), mic: q(studio, 'mic'), count3: q(studio, 'count3'),
+      fcanvas: q(film, 'canvas'), panel: q(film, 'panel'), msg: q(film, 'msg'), play: q(film, 'play'), dl: q(film, 'dl'), clear: q(film, 'clear'),
+    };
+    const sc = el.canvas.getContext('2d'), fc = el.fcanvas.getContext('2d');
+    const N = S.LINES.length;
+    const byId = id => S.LINES.find(l => l.id === id);
+    const takes = new Map(), decoded = new Map();
+
+    // 存在這台電腦的瀏覽器，不上傳
+    const DB = 'dubbingLesson-' + S.STORY.id;
+    function db() {
+      return new Promise((ok, no) => {
+        const r = indexedDB.open(DB, 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('takes');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => no(r.error);
+      });
+    }
+    async function dbDo(mode, fn) {
+      const d = await db();
+      return new Promise((ok, no) => {
+        const tx = d.transaction('takes', mode), r = fn(tx.objectStore('takes'));
+        tx.oncomplete = () => { d.close(); ok(r && r.result); };
+        tx.onerror = () => { d.close(); no(tx.error); };
+      });
+    }
+    async function loadTakes() {
+      try {
+        const d = await db();
+        await new Promise(ok => {
+          const cur = d.transaction('takes').objectStore('takes').openCursor();
+          cur.onsuccess = () => { const k = cur.result; if (k) { takes.set(k.key, k.value); k.continue(); } else ok(); };
+          cur.onerror = () => ok();
+        });
+        d.close();
+      } catch (e) { console.warn('讀取錄音失敗', e); }
+    }
+
+    // 解碼並去掉前後空白、調整音量，讓每位學生聲音差不多大
+    async function processed(id) {
+      if (decoded.has(id)) return decoded.get(id);
+      const blob = takes.get(id);
+      if (!blob) return null;
+      const buf = await audio().decodeAudioData(await blob.arrayBuffer());
+      const d = buf.getChannelData(0), sr = buf.sampleRate, win = Math.max(1, Math.floor(sr * .01));
+      let peak = 0;
+      for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
+      const th = Math.max(.012, peak * .08);
+      let first = -1, last = -1;
+      for (let i = 0; i + win <= d.length; i += win) {
+        let s = 0; for (let j = i; j < i + win; j++) s += d[j] * d[j];
+        if (Math.sqrt(s / win) > th) { if (first < 0) first = i; last = i + win; }
+      }
+      if (first < 0) { first = 0; last = d.length; }
+      const offset = Math.max(0, first / sr - .12), end = Math.min(buf.duration, last / sr + .2);
+      const r = { buf, gain: peak > .001 ? Math.min(5, .85 / peak) : 1, offset, dur: Math.max(.2, end - offset), silent: peak < .006 };
+      decoded.set(id, r);
+      return r;
+    }
+
+    /* --- 錄音室 --- */
+    let cur = S.LINES[0].id, recorder = null, busy = false, previewSrc = null, previewAn = null, timer = null, autoStop = null;
+    const setStatus = s => { el.status.textContent = s; };
+    function renderList() {
+      el.list.innerHTML = S.LINES.map(l => `<button class="li ${l.id === cur ? 'on' : ''}" data-id="${l.id}"><span>${l.id}</span><span style="font-weight:900;color:${l.id === cur ? S.ROLE[l.role].color : 'inherit'}">${S.ROLE[l.role].icon} ${l.role}</span><span class="tx">${l.text}</span><span class="ok">${takes.has(l.id) ? '✓' : ''}</span></button>`).join('');
+      el.done.textContent = `${takes.size} / ${N}`;
+      el.listen.disabled = !takes.has(cur) || busy;
+    }
+    function pick(id) {
+      stopPreview(); cur = id; renderList();
+      el.rec.textContent = takes.has(id) ? '● 重錄這一句' : '● 開始錄音';
+      setStatus(`第 ${id} 句，請 ${byId(id).role} 準備。`);
+    }
+    el.list.addEventListener('click', e => { const b = e.target.closest('.li'); if (b && !busy) pick(+b.dataset.id); });
+    el.next.onclick = e => { e.currentTarget.blur(); if (!busy) { const i = S.LINES.findIndex(l => l.id === cur); pick(S.LINES[(i + 1) % N].id); } };
+    el.mic.onchange = () => { if (!recorder) closeMic(); };
+
+    function loop() {
+      const l = byId(cur);
+      const an = recorder ? micAn : previewAn;
+      const lv = an ? rms(an) : 0;
+      el.meter.style.width = `${Math.min(100, (micAn ? rms(micAn) : 0) * 500)}%`;
+      const sp = (recorder || previewSrc) ? l.role : null;
+      // 會離場的那一幕停在剛開始，配音時還看得到角色
+      drawScene(S, sc, l.beat, S.BEATS[l.beat].spd ? 0 : 1, performance.now() / 1000, sp, lv, l);
+    }
+
+    async function startRec() {
+      stopPreview();
+      micMeter = el.meter;
+      try { await openMic(el.mic); } catch (e) { console.warn(e); setStatus(micError(e)); return; }
+      busy = true; setNavLock(true); renderList();
+      el.rec.disabled = true;
+      el.count3.classList.add('on');
+      for (const n of [3, 2, 1]) { el.count3.textContent = n; await wait(650); }
+      el.count3.classList.remove('on');
+      const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t));
+      const chunks = [];
+      const rec = new MediaRecorder(mic, type ? { mimeType: type } : undefined);
+      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = () => finishRec(new Blob(chunks, { type: rec.mimeType }));
+      rec.start();
+      recorder = rec;
+      el.rec.disabled = false; el.rec.textContent = '■ 錄好了';
+      setStatus(`🔴 錄音中：${byId(cur).role}，開始說！`);
+      autoStop = setTimeout(stopRec, 15000);
+    }
+    function stopRec() { clearTimeout(autoStop); if (recorder && recorder.state !== 'inactive') recorder.stop(); }
+    async function finishRec(blob) {
+      recorder = null; busy = false; setNavLock(false);
+      el.rec.textContent = '● 重錄這一句';
+      setStatus('存檔中……');
+      const id = cur;
+      takes.set(id, blob); decoded.delete(id);
+      try { await dbDo('readwrite', s => s.put(blob, id)); } catch (e) { console.warn('存檔失敗', e); }
+      renderList();
+      try {
+        const p = await processed(id);
+        if (p.silent) { setStatus('好像沒有錄到聲音，看一下音量條有沒有動，再重錄一次。'); return; }
+        setStatus('錄好了！聽聽看，滿意就按「下一句」。');
+        playPreview(id);
+      } catch (e) { console.warn(e); setStatus('這段錄音讀不出來，請重錄一次。'); takes.delete(id); renderList(); }
+    }
+    el.rec.onclick = e => { e.currentTarget.blur(); if (recorder) stopRec(); else if (!busy) startRec(); };
+
+    async function playPreview(id) {
+      stopPreview();
+      const p = await processed(id); if (!p) return;
+      const c = audio(); await c.resume();
+      const s = c.createBufferSource(), g = c.createGain(), an = c.createAnalyser();
+      an.fftSize = 2048; s.buffer = p.buf; g.gain.value = p.gain;
+      s.connect(g); g.connect(an); an.connect(c.destination);
+      s.onended = () => { if (previewSrc === s) { previewSrc = null; previewAn = null; } };
+      previewSrc = s; previewAn = an;
+      s.start(0, p.offset, p.dur);
+    }
+    function stopPreview() { if (previewSrc) { try { previewSrc.stop(); } catch (e) {} } previewSrc = null; previewAn = null; }
+    el.listen.onclick = e => { e.currentTarget.blur(); playPreview(cur); };
+
+    /* --- 首映與合成影片 --- */
+    let filmRun = null, filmBlob = null, filmType = '';
+    const PAD = .35;
+    async function buildTimeline() {
+      const tl = [{ kind: 'title', dur: 2.6 }];
+      for (const it of S.ORDER) {
+        if (it === 'rewind') { tl.push({ kind: 'rewind', dur: 1.7 }); continue; }
+        if (typeof it === 'object') { const cd = S.CARDS[it.card]; tl.push({ kind: 'card', beat: cd.beat, dur: cd.dur || 2.4 }); continue; }
+        const line = byId(it);
+        let p = null;
+        try { p = await processed(it); } catch (e) { console.warn(e); }
+        const speech = p ? p.dur : Math.max(1.6, line.text.length * .2);
+        tl.push({ kind: 'line', line, p, dur: speech + PAD, speech });
+      }
+      tl.push({ kind: 'end', dur: 4.5 });
+      let at = 0;
+      tl.forEach(s => { s.at = at; at += s.dur; });
+      return { tl, total: at };
+    }
+    function videoType() {
+      const list = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+      return window.MediaRecorder ? list.find(t => MediaRecorder.isTypeSupported(t)) : '';
+    }
+    async function playFilm() {
+      if (filmRun) return;
+      stopPreview(); closeMic();
+      const { tl, total } = await buildTimeline();
+      const c = audio(); await c.resume();
+      const master = c.createGain(), an = c.createAnalyser(), dest = c.createMediaStreamDestination();
+      an.fftSize = 2048;
+      master.connect(an); master.connect(c.destination); master.connect(dest);
+
+      el.panel.classList.add('off'); $('bar').classList.add('hide'); setNavLock(true);
+      drawTitle(S, fc, 0);
+
+      let vr = null; const chunks = []; filmBlob = null; el.dl.disabled = true;
+      const type = videoType();
+      try {
+        if (type && el.fcanvas.captureStream) {
+          const stream = el.fcanvas.captureStream(30);
+          dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+          vr = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 4000000, audioBitsPerSecond: 128000 });
+          vr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+          vr.start(1000);
+        }
+      } catch (e) { console.warn('無法合成影片，改為直接放映', e); vr = null; }
+
+      const t0 = c.currentTime + .25;
+      const sources = [];
+      tl.forEach(s => {
+        if (s.kind === 'line' && s.p) {
+          const src = c.createBufferSource(), g = c.createGain();
+          src.buffer = s.p.buf; g.gain.value = s.p.gain;
+          src.connect(g); g.connect(master);
+          src.start(t0 + s.at + .05, s.p.offset, s.p.dur);
+          sources.push(src);
+        }
+      });
+
+      const run = { done: false };
+      filmRun = run; activeFilm = run;
+      const finish = aborted => {
+        if (run.done) return;
+        run.done = true;
+        clearInterval(tick);
+        sources.forEach(s => { try { s.stop(); } catch (e) {} });
+        master.disconnect();
+        const reset = () => {
+          filmRun = null; if (activeFilm === run) activeFilm = null;
+          el.panel.classList.remove('off'); $('bar').classList.remove('hide'); setNavLock(false);
+          el.play.textContent = '▶ 再看一次';
+        };
+        if (vr && vr.state !== 'inactive') {
+          vr.onstop = () => {
+            if (!aborted && chunks.length) {
+              filmBlob = new Blob(chunks, { type: vr.mimeType }); filmType = vr.mimeType;
+              el.dl.disabled = false;
+              el.msg.textContent = `影片完成了（${Math.round(total)} 秒），可以下載保存。`;
+            } else if (aborted) { el.msg.textContent = '已中止，可以重新開始。'; }
+            reset();
+          };
+          vr.stop();
+        } else {
+          el.msg.textContent = aborted ? '已中止，可以重新開始。' : '放映完成。這個瀏覽器不能合成影片，改用 Chrome 或 Edge 就能下載。';
+          reset();
+        }
+      };
+      run.abort = () => finish(true);
+
+      const tick = setInterval(() => {
+        const t = c.currentTime - t0;
+        if (t >= total) { finish(false); return; }
+        if (t < 0) { drawTitle(S, fc, 0); return; }
+        const s = tl.find(x => t >= x.at && t < x.at + x.dur) || tl[tl.length - 1];
+        const p = (t - s.at) / s.dur;
+        if (s.kind === 'title') drawTitle(S, fc, p);
+        else if (s.kind === 'rewind') drawRewind(S, fc, p, t);
+        else if (s.kind === 'end') drawEnd(S, fc, p);
+        else if (s.kind === 'card') drawScene(S, fc, s.beat, p, t, null, 0, null);
+        else {
+          const inSpeech = t - s.at < s.speech;
+          const lv = s.p ? rms(an) : (inSpeech ? .1 + Math.abs(Math.sin(t * 11)) * .08 : 0);
+          const sp = inSpeech && s.line.role !== '旁白' && s.line.role !== '導演' ? s.line.role : null;
+          drawScene(S, fc, s.line.beat, p, t, sp, lv, s.line);
+        }
+      }, 33);
+    }
+    el.play.onclick = e => {
+      e.currentTarget.blur();
+      playFilm().catch(err => {
+        console.error(err);
+        el.panel.classList.remove('off'); $('bar').classList.remove('hide'); setNavLock(false); filmRun = null; activeFilm = null;
+        el.msg.textContent = '放映時出了問題，請重新整理後再試一次；錄音都還在。';
+      });
+    };
+    el.dl.onclick = () => {
+      if (!filmBlob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(filmBlob);
+      a.download = `${S.STORY.file}.${filmType.includes('mp4') ? 'mp4' : 'webm'}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    };
+    // 清除前多按一次確認，避免誤刪
+    let armClear = null;
+    const clearLabel = el.clear.textContent;
+    el.clear.onclick = async e => {
+      const b = e.currentTarget;
+      if (!armClear) { b.textContent = '確定要刪除這一段的錄音和影片？再按一次'; armClear = setTimeout(() => { armClear = null; b.textContent = clearLabel; }, 4000); return; }
+      clearTimeout(armClear); armClear = null;
+      takes.clear(); decoded.clear(); filmBlob = null; el.dl.disabled = true;
+      try { await dbDo('readwrite', s => s.clear()); } catch (err) { console.warn(err); }
+      b.textContent = '已清除這一段的錄音'; el.msg.textContent = '錄音和影片都清除了。';
+      el.play.textContent = '▶ 開始首映'; renderList();
+    };
+
+    return {
+      load: loadTakes,
+      enterStudio() { renderList(); el.rec.textContent = takes.has(cur) ? '● 重錄這一句' : '● 開始錄音'; micMeter = el.meter; if (!timer) timer = setInterval(loop, 40); loop(); },
+      leaveStudio() { clearInterval(timer); timer = null; stopPreview(); },
+      enterFilm() {
+        drawTitle(S, fc, 1);
+        const miss = S.LINES.filter(l => !takes.has(l.id)).map(l => l.id);
+        if (!filmRun && !filmBlob) el.msg.textContent = miss.length ? `還有第 ${miss.join('、')} 句沒錄，播放時只會顯示字幕。` : `${N} 句都錄好了，一起看！`;
+      },
+    };
+  }
+
+  const scenes = { lunch: makeScene('lunch'), shop: makeScene('shop') };
+
+  /* ===== 投影片操作 ===== */
+  const deck = $('deck'), slides = [...deck.querySelectorAll('.slide')];
+  const notes = $('notes'), count = $('count'), progress = $('progress');
+  let i = 0, typed = '';
+  function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); deck.style.transform = `translate(-50%, -50%) scale(${s})`; }
+  function show(n) {
+    if (navLock) return;
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, k) => el.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    progress.style.width = `${(i + 1) / slides.length * 100}%`;
+    const aside = slides[i].querySelector('aside');
+    notes.innerHTML = `<b>第 ${i + 1} 頁講稿：</b>` + (aside ? aside.textContent : '（無）');
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+    const here = slides[i], sk = here.dataset.scene, part = here.dataset.part;
+    Object.entries(scenes).forEach(([k, s]) => { if (!(k === sk && part === 'studio')) s.leaveStudio(); });
+    if (part !== 'studio') closeMic();
+    if (sk && part === 'studio') scenes[sk].enterStudio();
+    if (sk && part === 'film') scenes[sk].enterFilm();
+  }
+  const go = d => show(i + d);
+  const toggleNotes = () => notes.classList.toggle('on');
+  function toggleFs() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
+  $('prev').onclick = e => { e.stopPropagation(); go(-1); };
+  $('next').onclick = e => { e.stopPropagation(); go(1); };
+  $('noteBtn').onclick = e => { e.stopPropagation(); toggleNotes(); };
+  $('fsBtn').onclick = e => { e.stopPropagation(); toggleFs(); };
+
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && activeFilm && activeFilm.abort) { activeFilm.abort(); return; }
+    if (e.target.closest && e.target.closest('button, select')) { if (e.key === ' ' || e.key === 'Enter') return; }
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'n' || e.key === 'N') toggleNotes();
+    else if (e.key === 'f' || e.key === 'F') toggleFs();
+    else if (/^[0-9]$/.test(e.key)) typed += e.key;
+    else if (e.key === 'Enter' && typed) { show(parseInt(typed, 10) - 1); typed = ''; }
+  });
+  // 點畫面左三分之一上一頁，其餘下一頁；配音室與首映頁不用點擊換頁，避免誤觸
+  addEventListener('click', e => {
+    if (e.target.closest('.bar, .notes') || slides[i].hasAttribute('data-interactive')) return;
+    go(e.clientX < innerWidth / 3 ? -1 : 1);
+  });
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null || slides[i].hasAttribute('data-interactive')) { x0 = null; return; }
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+    x0 = null;
+  });
+  addEventListener('resize', fit);
+  addEventListener('beforeunload', closeMic);
+
+  fit();
+  Promise.all(Object.values(scenes).map(s => s.load())).finally(() => {
+    show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+  });
+})();
+</script>
+</body>
+</html>
